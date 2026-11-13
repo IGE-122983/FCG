@@ -3,7 +3,7 @@ using UnityEngine;
 using System.Collections;
 using System.Collections.Generic;
 using SistemaPlanetario.Visuais;
-using System;
+using UnityEngine.UI;
 
 
 public class Planet : MonoBehaviour
@@ -13,15 +13,18 @@ public class Planet : MonoBehaviour
     [SerializeField] private int age = 7;
 
     [Header("Planet Settings")]
-    [SerializeField] private float radius = 3f;
-
-    [SerializeField] private float playInterval = 1f;
-
+    [SerializeField] private Slider radiusSlider;
+    private float radius = 3f;
+    [SerializeField] private float playInterval = 2f;
+    [SerializeField] private TMPro.TMP_Text stepText;
+    [SerializeField] private TMPro.TMP_Text statusText;
+    [SerializeField] private TMPro.TMP_Text currentWordText;
+    
     private bool isPlaying = false;
     private Coroutine playCoroutine;
 
     private string axiom;
-
+//Regras de derivação
     private Dictionary<string, string> rules =
         new Dictionary<string, string>();
 
@@ -43,7 +46,13 @@ public class Planet : MonoBehaviour
         history.Clear();
         history.Add(axiom);
 
+        if (radiusSlider != null)
+        {
+            radius = radiusSlider.value;
+        }
+
         currentStep = 0;
+        UpdateEvolutionInfo();
 
         Debug.Log("Passo 0: " + history[0]);
 
@@ -93,6 +102,48 @@ public class Planet : MonoBehaviour
 
         Debug.Log("Axioma carregado: " + axiom);
         Debug.Log("Regras carregadas: " + rules.Count);
+    }
+
+    private void UpdateEvolutionInfo()
+{
+    // Atualizar o passo
+    if (stepText != null)
+    {
+        stepText.text = $"{currentStep} / {age}";
+    }
+
+    // Atualizar o estado da evolução
+    if (statusText != null)
+    {
+        statusText.text = currentStep >= age
+            ? "Finished"
+            : "Unfinished";
+    }
+
+    // Atualizar a palavra atual
+    if (currentWordText != null && history.Count > 0)
+    {
+        currentWordText.text = history[currentStep];
+    }
+}
+
+
+    private void OnEnable()
+    {
+        if (radiusSlider != null)
+            radiusSlider.onValueChanged.AddListener(OnRadiusChanged);
+    }
+
+    private void OnDisable()
+    {
+        if (radiusSlider != null)
+            radiusSlider.onValueChanged.RemoveListener(OnRadiusChanged);
+    }
+
+    private void OnRadiusChanged(float value)
+    {
+        radius = value;
+        ResetSystem();
     }
 
     // Reescrita do L-System
@@ -160,25 +211,22 @@ public class Planet : MonoBehaviour
     }
 
     
-    // Botão Previous
     public void PreviousStep()
     {
-        // Verificar se já estamos no início
         if (currentStep <= 0)
             return;
 
-        // Recuar uma etapa
         currentStep--;
-
-        // Mostrar a palavra da etapa anterior
+        UpdateEvolutionInfo();
+        
         Debug.Log(
             "Passo " + currentStep + ": " + history[currentStep]
         );
 
-        // Atualizar os objetos 3D
         DrawCurrentStep();
+       
     }
-// Botão Next
+
     public void NextStep()
     {
         if (currentStep >= age)
@@ -197,13 +245,15 @@ public class Planet : MonoBehaviour
 
             history.Add(nextWord);
             currentStep++;
+            
         }
 
         Debug.Log(
             "Passo " + currentStep + ": " + history[currentStep]
         );
-
+        UpdateEvolutionInfo();
         DrawCurrentStep();
+        
     }
 
     // Botão Reset
@@ -216,12 +266,14 @@ public class Planet : MonoBehaviour
             playCoroutine = null;
         }
 
-        currentStep = 0;
+        currentStep = 0;  
+        
 
         Debug.Log("Sistema reiniciado!");
         Debug.Log("Passo 0: " + history[0]);
 
         DrawCurrentStep();
+        UpdateEvolutionInfo();
     }
 
     // Desenhar a etapa atual
@@ -230,6 +282,7 @@ public class Planet : MonoBehaviour
         loop(history[currentStep], transform, new State());
     }
 // Interpretar a palavra e criar objetos 3D
+    
 private void loop(string word, Transform parent, State state)
 {
     // Apagar objetos da etapa anterior
@@ -240,20 +293,44 @@ private void loop(string word, Transform parent, State state)
 
     int indiceOrbita = 0;
     Transform ultimoCorpo = null;
+    Transform centroSistema = null;
 
     Stack<Transform> pilha = new Stack<Transform>();
 
     Dictionary<Transform, int> luasPorCorpo =
         new Dictionary<Transform, int>();
 
-    // Separar os símbolos completos
-    string[] simbolos = word.Split(
-        new char[] { ' ' },
-        System.StringSplitOptions.RemoveEmptyEntries
-    );
+    // Separar todos os símbolos, incluindo [ e ]
+    List<string> simbolos = new List<string>();
 
+    for (int i = 0; i < word.Length; i++)
+    {
+        char c = word[i];
+
+        if (c == '[' || c == ']')
+        {
+            simbolos.Add(c.ToString());
+        }
+        else if (c == ' ')
+        {
+            continue;
+        }
+        else if (c == 'd' && i + 1 < word.Length)
+        {
+            simbolos.Add(word.Substring(i, 2));
+            i++;
+        }
+        else
+        {
+            simbolos.Add(c.ToString());
+        }
+    }
+
+    // Interpretar os símbolos
     foreach (string s in simbolos)
     {
+        Debug.Log("SÍMBOLO: " + s);
+
         GameObject go = new GameObject(s);
         go.transform.SetParent(parent, false);
 
@@ -271,6 +348,7 @@ private void loop(string word, Transform parent, State state)
             case "e":
                 go.AddComponent<Estrela>().Configurar(1.1f);
                 ultimoCorpo = go.transform;
+                centroSistema = go.transform;
                 break;
 
             case "d3":
@@ -296,6 +374,16 @@ private void loop(string word, Transform parent, State state)
                 indiceOrbita++;
 
                 go.AddComponent<Planetesimal>().Configurar(0.25f);
+
+                if (centroSistema != null)
+                     go.transform.SetParent(centroSistema, false);
+
+
+                Orbita orbitaM = go.AddComponent<Orbita>();
+                orbitaM.raio = radius * indiceOrbita;
+                orbitaM.velocidade = 40f / Mathf.Pow(indiceOrbita, 1.5f);
+                orbitaM.faseInicial = indiceOrbita * 97f;
+
                 ultimoCorpo = go.transform;
                 break;
 
@@ -303,6 +391,16 @@ private void loop(string word, Transform parent, State state)
                 indiceOrbita++;
 
                 go.AddComponent<ProtoPlaneta>().Configurar(0.45f);
+
+                if (centroSistema != null)
+                    go.transform.SetParent(centroSistema, false);
+
+
+                Orbita orbitaN = go.AddComponent<Orbita>();
+                orbitaN.raio = radius * indiceOrbita;
+                orbitaN.velocidade = 40f / Mathf.Pow(indiceOrbita, 1.5f);
+                orbitaN.faseInicial = indiceOrbita * 97f;
+
                 ultimoCorpo = go.transform;
                 break;
 
@@ -311,6 +409,15 @@ private void loop(string word, Transform parent, State state)
 
                 go.AddComponent<SistemaPlanetario.Visuais.Planeta>()
                     .Configurar(0.7f);
+
+                if (centroSistema != null)
+                    go.transform.SetParent(centroSistema, false);
+
+
+                Orbita orbitaP = go.AddComponent<Orbita>();
+                orbitaP.raio = radius * indiceOrbita;
+                orbitaP.velocidade = 40f / Mathf.Pow(indiceOrbita, 1.5f);
+                orbitaP.faseInicial = indiceOrbita * 97f;
 
                 ultimoCorpo = go.transform;
                 break;
@@ -324,7 +431,7 @@ private void loop(string word, Transform parent, State state)
 
             case "]":
                 if (pilha.Count > 0)
-                    pilha.Pop();
+                    ultimoCorpo = pilha.Pop();
 
                 Destroy(go);
                 break;
@@ -351,6 +458,7 @@ private void loop(string word, Transform parent, State state)
                 }
                 else
                 {
+                    Debug.LogWarning("Lua sem planeta associado!");
                     Destroy(go);
                 }
                 break;
@@ -361,4 +469,5 @@ private void loop(string word, Transform parent, State state)
         }
     }
 }
+
 }
