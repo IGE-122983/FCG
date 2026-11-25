@@ -73,7 +73,6 @@
     <Compile Include="Assets\Scripts\Visuals\ProtoEstrela.cs" />
     <Compile Include="Assets\Scripts\Interpretador.cs" />
     <Compile Include="Assets\Stagit\SkyboxEarthPlanets\script\skyboxspace_mouselook_v1.cs" />
-    <Compile Include="Assets\Scripts\Planet.cs" />
     <Compile Include="Assets\Scripts\Visuals\Transicionavel.cs" />
     <Compile Include="Assets\Scripts\LSystem.cs" />
     <Compile Include="Assets\Scripts\Transicoes.cs" />
