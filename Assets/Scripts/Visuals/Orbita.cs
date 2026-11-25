@@ -28,10 +28,22 @@ namespace SistemaPlanetario.Visuais
         public float inclinacao = 0f;
 
         private float angulo;
+        private bool anguloDefinido = false;
+
+        /// <summary>
+        /// Ângulo atual em graus. As transições usam-no para o corpo novo
+        /// continuar exatamente onde estava o corpo do passo anterior
+        /// (em vez de voltar à fase inicial e "saltar" de posição).
+        /// </summary>
+        public float Angulo
+        {
+            get { return angulo; }
+            set { angulo = value; anguloDefinido = true; AtualizarPosicao(); }
+        }
 
         private void Start()
         {
-            angulo = faseInicial;
+            if (!anguloDefinido) angulo = faseInicial;
             AtualizarPosicao();
         }
 
