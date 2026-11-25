@@ -123,3 +123,30 @@ URP: `GameObject > Volume > Global Volume` → `Add Override > Post-processing >
 ## Nota para o ficheiro de referências
 Código gerado com apoio de IA (Claude, Anthropic), revisto e integrado pelo grupo.
 Está todo comentado para poder ser explicado linha a linha na oral.
+
+## 7. Transições entre passos (animações)
+O `Planet.cs` já não apaga tudo a cada passo: cada passo é construído num objeto próprio
+("Passo k") e o passo antigo transforma-se no novo durante `duracaoTransicao` segundos
+(Inspector do objeto com o `Planet`, secção **Transições**; desliga-se em `animarTransicoes`).
+
+| Regra | Animação |
+|---|---|
+| `n -> p d3` | a nebulosa colapsa e achata; nasce a proto-estrela e o disco aparece |
+| `p -> e` | a proto-estrela incha e apaga-se dentro da estrela, que cresce e dá um clarão |
+| `dk -> D dk-1`, `d1 -> D` | o gás desvanece e as rochas do anel condensam (`Anel.formacao`) |
+| `D -> M` | as rochas juntam-se ao longo da órbita no ponto do planetesimal (`Anel.agrupar`) |
+| `M -> N` | o planetesimal é engolido pela bola de magma, que cresce |
+| `N -> P[l][l]` | o magma encolhe e apaga-se, o planeta cresce e as luas afastam-se dele |
+
+Como funciona:
+- `Transicionavel.cs` é juntado a cada elemento e controla a transparência das partículas,
+  a intensidade das luzes e a escala, sem mexer no código de cada visual.
+- O `Planet.cs` sabe que símbolos nasceram de cada símbolo (linhagem) a partir das regras
+  do `PlanetSystem.txt`, e anima cada par conforme a regra.
+- Os corpos novos herdam o ângulo da órbita do corpo antigo (`Orbita.Angulo`), por isso
+  não saltam de posição.
+- Cada elemento usa uma semente fixa (`Random.InitState`) pelo símbolo e pela órbita:
+  o mesmo elemento sai igual em todos os passos.
+- Os corpos M, N e P ficam no contentor do passo e já não dentro da estrela (a escala 0.55
+  da estrela encolhia as órbitas e tirava os corpos de cima dos anéis).
+- «Anterior» faz a mesma animação ao contrário.

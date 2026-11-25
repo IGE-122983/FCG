@@ -37,10 +37,22 @@ namespace SistemaPlanetario.Visuais
         [Tooltip("Velocidade de rotação do anel em graus por segundo.")]
         public float velocidade = 8f;
 
+        [Header("Transição (controlado pelo Planet.cs)")]
+        [Tooltip("0 = rochas ainda espalhadas e invisíveis, 1 = anel formado.")]
+        [Range(0f, 1f)] public float formacao = 1f;
+        [Tooltip("0 = anel normal, 1 = todas as rochas juntas num só ponto (o planetesimal).")]
+        [Range(0f, 1f)] public float agrupar = 0f;
+        [Tooltip("Ângulo (em graus, no espaço do anel) onde as rochas se juntam.")]
+        public float anguloAlvo = 0f;
+
         private Mesh malha;
         private Material material;
         private Matrix4x4[] locais;    // matriz de cada rocha relativa ao anel
         private Matrix4x4[] mundo;     // matriz final (anel × rocha), recalculada a cada frame
+        // Dados de cada rocha guardados à parte, para a transição poder mexer neles
+        private float[] anguloRocha, desvioRocha, alturaRocha;
+        private Quaternion[] rotacaoRocha;
+        private Vector3[] escalaRocha;
         private bool construido = false;
 
         public void Configurar(float raio)
@@ -64,14 +76,23 @@ namespace SistemaPlanetario.Visuais
 
             locais = new Matrix4x4[numeroRochas];
             mundo = new Matrix4x4[numeroRochas];
+            anguloRocha = new float[numeroRochas];
+            desvioRocha = new float[numeroRochas];
+            alturaRocha = new float[numeroRochas];
+            rotacaoRocha = new Quaternion[numeroRochas];
+            escalaRocha = new Vector3[numeroRochas];
             for (int i = 0; i < numeroRochas; i++)
             {
-                float a = Random.Range(0f, 2f * Mathf.PI);
-                float rr = raioOrbita + VisualUtils.Gauss() * largura;
-                Vector3 pos = new Vector3(rr * Mathf.Cos(a), VisualUtils.Gauss() * espessura, rr * Mathf.Sin(a));
-                Quaternion rot = Random.rotation;
-                Vector3 esc = Vector3.one * Random.Range(0.4f, 1.6f);   // rochas de tamanhos variados
-                locais[i] = Matrix4x4.TRS(pos, rot, esc);
+                anguloRocha[i] = Random.Range(0f, 2f * Mathf.PI);
+                desvioRocha[i] = VisualUtils.Gauss() * largura;
+                alturaRocha[i] = VisualUtils.Gauss() * espessura;
+                rotacaoRocha[i] = Random.rotation;
+                escalaRocha[i] = Vector3.one * Random.Range(0.4f, 1.6f);   // rochas de tamanhos variados
+
+                float a = anguloRocha[i];
+                float rr = raioOrbita + desvioRocha[i];
+                Vector3 pos = new Vector3(rr * Mathf.Cos(a), alturaRocha[i], rr * Mathf.Sin(a));
+                locais[i] = Matrix4x4.TRS(pos, rotacaoRocha[i], escalaRocha[i]);
             }
             construido = true;
         }
@@ -85,9 +106,38 @@ namespace SistemaPlanetario.Visuais
 
             // Matriz final de cada rocha = matriz do anel no mundo × matriz local da rocha
             Matrix4x4 m = transform.localToWorldMatrix;
-            for (int i = 0; i < locais.Length; i++) mundo[i] = m * locais[i];
+            bool emTransicao = formacao < 1f || agrupar > 0f;
+            for (int i = 0; i < locais.Length; i++)
+                mundo[i] = m * (emTransicao ? MatrizEmTransicao(i) : locais[i]);
 
             Graphics.DrawMeshInstanced(malha, 0, material, mundo, mundo.Length);
+        }
+
+        /// <summary>
+        /// Matriz de uma rocha durante uma transição:
+        ///  - formacao (0 a 1): as rochas vêm de mais longe e crescem até ao tamanho normal
+        ///    (é o disco de gás a condensar em rochas);
+        ///  - agrupar (0 a 1): as rochas deslizam ao longo da órbita até ao anguloAlvo
+        ///    e encolhem, como se se colassem umas às outras (nasce o planetesimal).
+        /// </summary>
+        private Matrix4x4 MatrizEmTransicao(int i)
+        {
+            float a = anguloRocha[i];
+            float desvio = desvioRocha[i] * (1f + 3f * (1f - formacao));   // espalhadas no início
+            float escala = Mathf.SmoothStep(0f, 1f, formacao);
+
+            if (agrupar > 0f)
+            {
+                // menor diferença de ângulo até ao alvo (entre -180 e 180 graus)
+                float diferenca = Mathf.DeltaAngle(a * Mathf.Rad2Deg, anguloAlvo) * Mathf.Deg2Rad;
+                a += diferenca * agrupar;
+                desvio *= 1f - agrupar;
+                escala *= 1f - Mathf.Clamp01((agrupar - 0.6f) / 0.4f);   // desaparecem dentro do corpo
+            }
+
+            float rr = raioOrbita + desvio;
+            Vector3 pos = new Vector3(rr * Mathf.Cos(a), alturaRocha[i] * (1f - agrupar), rr * Mathf.Sin(a));
+            return Matrix4x4.TRS(pos, rotacaoRocha[i], escalaRocha[i] * escala);
         }
     }
 }

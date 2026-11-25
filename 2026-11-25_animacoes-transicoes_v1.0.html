@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FCG · Animações das transições — atual vs. correção</title>
+<style>
+  :root{
+    --bg:#07070c; --panel:#0e0e16; --line:#22222f; --txt:#e8e6f0; --mut:#8b89a0;
+    --acc:#ffb35c; --ok:#7fd1a0; --bad:#ff7a7a;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--txt);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  header{padding:22px 28px 10px}
+  h1{font-size:19px;margin:0 0 4px;font-weight:600;letter-spacing:.2px}
+  .sub{color:var(--mut);font-size:13px}
+  .wrap{padding:0 28px 28px;max-width:1400px;margin:0 auto}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  @media (max-width:900px){.grid{grid-template-columns:1fr}}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+  .card h2{margin:0;padding:12px 16px;font-size:14px;font-weight:600;display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--line)}
+  .tag{font-size:11px;font-weight:600;padding:2px 8px;border-radius:99px}
+  .tag.bad{background:#3a1717;color:var(--bad)} .tag.ok{background:#15301f;color:var(--ok)}
+  canvas{display:block;width:100%;aspect-ratio:4/3;background:#000}
+  .cap{padding:10px 16px;color:var(--mut);font-size:12.5px;min-height:42px;border-top:1px solid var(--line)}
+  .cap b{color:var(--txt);font-weight:600}
+  .bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:16px 0;padding:12px 14px;background:var(--panel);border:1px solid var(--line);border-radius:12px}
+  button{background:#1b1b27;color:var(--txt);border:1px solid #2e2e40;border-radius:8px;padding:8px 14px;font:inherit;cursor:pointer}
+  button:hover{border-color:#4a4a66}
+  button.pri{background:var(--acc);color:#1a1206;border-color:var(--acc);font-weight:600}
+  button:disabled{opacity:.4;cursor:default}
+  .step{font-variant-numeric:tabular-nums;color:var(--mut);margin-left:6px}
+  .word{font-family:ui-monospace,Consolas,monospace;background:#000;border:1px solid var(--line);border-radius:8px;padding:7px 12px;color:var(--acc);flex:1;min-width:220px}
+  label{color:var(--mut);font-size:12.5px;display:flex;align-items:center;gap:6px}
+  input[type=range]{accent-color:var(--acc);width:110px}
+  .tbl{width:100%;border-collapse:collapse;font-size:13px}
+  .tbl th,.tbl td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+  .tbl th{color:var(--mut);font-weight:500;font-size:12px}
+  .tbl td:first-child{font-family:ui-monospace,Consolas,monospace;color:var(--acc);white-space:nowrap}
+  .tbl tr.on td{background:#17151f}
+  .notes{margin-top:16px;display:grid;grid-template-columns:1.4fr 1fr;gap:16px}
+  @media (max-width:900px){.notes{grid-template-columns:1fr}}
+  .card .body{padding:4px 4px 8px}
+  ul{margin:8px 0;padding-left:20px;color:#cfcde0;font-size:13px}
+  li{margin:6px 0}
+  code{font-family:ui-monospace,Consolas,monospace;font-size:12px;color:#ffd39a}
+</style>
+</head>
+<body>
+<header>
+  <h1>Formação do sistema planetário · animações das transições</h1>
+  <div class="sub">Maquete para aprovar antes de passar para o Unity. As duas vistas avançam juntas: à esquerda o que o código faz hoje, à direita a proposta.</div>
+</header>
+<div class="wrap">
+  <div class="bar">
+    <button id="bPrev">◀ Anterior</button>
+    <button id="bNext" class="pri">Passo seguinte ▶</button>
+    <button id="bPlay">▶ Play</button>
+    <button id="bReset">↺ Repor</button>
+    <span class="step" id="stepTxt">0 / 7</span>
+    <div class="word" id="wordTxt">n</div>
+    <label>Duração da transição <input type="range" id="dur" min="0.6" max="4" step="0.1" value="2"><span id="durTxt">2.0 s</span></label>
+    <label>Velocidade <input type="range" id="spd" min="0.25" max="3" step="0.25" value="1"><span id="spdTxt">1×</span></label>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <h2>Atual <span class="tag bad">corte seco</span></h2>
+      <canvas id="cA" width="800" height="600"></canvas>
+      <div class="cap" id="capA">Cada passo apaga todos os objetos e cria-os de novo (<code>Destroy</code> + <code>AddComponent</code>).</div>
+    </div>
+    <div class="card">
+      <h2>Com correção <span class="tag ok">transição animada</span></h2>
+      <canvas id="cB" width="800" height="600"></canvas>
+      <div class="cap" id="capB">Carrega em «Passo seguinte» para ver a primeira transição.</div>
+    </div>
+  </div>
+
+  <div class="notes">
+    <div class="card">
+      <h2>O que cada regra anima</h2>
+      <div class="body">
+        <table class="tbl" id="tbl">
+          <tr><th>Regra</th><th>Animação proposta</th></tr>
+          <tr data-r="n"><td>n → p d3</td><td>A nebulosa colapsa: parte do gás cai para o centro e acende a proto-estrela, o resto achata-se no disco quente.</td></tr>
+          <tr data-r="p"><td>p → e</td><td>A proto-estrela cresce, passa de laranja a branco-amarelo e dá um clarão; o casulo de gás é soprado para fora.</td></tr>
+          <tr data-r="d"><td>dk → D dk-1</td><td>A parte de dentro do disco arrefece e condensa num anel de rochas; o resto do disco encolhe para o novo tamanho.</td></tr>
+          <tr data-r="d1"><td>d1 → D</td><td>O último disco condensa todo num anel.</td></tr>
+          <tr data-r="D"><td>D → M</td><td>As rochas do anel juntam-se ao longo da órbita até formarem o planetesimal, já em movimento.</td></tr>
+          <tr data-r="M"><td>M → N</td><td>O planetesimal cresce e aquece: aparecem as fendas de lava e o brilho de calor.</td></tr>
+          <tr data-r="N"><td>N → P[l][l]</td><td>O magma arrefece em oceanos e continentes, a atmosfera acende na borda e soltam-se as duas luas.</td></tr>
+        </table>
+      </div>
+    </div>
+    <div class="card">
+      <h2>O que muda em relação ao atual</h2>
+      <div class="body" style="padding:8px 16px">
+        <ul>
+          <li><b>Sem corte seco:</b> os objetos do passo anterior transformam-se nos do passo seguinte, em vez de desaparecerem.</li>
+          <li><b>Órbitas contínuas:</b> hoje cada corpo volta à fase inicial em cada passo (salta de posição). Na correção continua onde estava.</li>
+          <li><b>Partículas estáveis:</b> hoje a nuvem, o disco e os anéis são sorteados de novo em cada passo. Na correção mantêm a forma.</li>
+          <li><b>Também funciona para trás:</b> «Anterior» faz a mesma animação ao contrário.</li>
+          <li><b>Para verificar no código:</b> o <code>d1</code> fica com o mesmo tamanho do <code>d2</code> (1.5r a 2.5r), e o <code>LSystemInterpretor.cs</code> tem regras diferentes do <code>PlanetSystem.txt</code> (<code>p → e D d2</code>).</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ===================== Modelo do L-system (igual ao PlanetSystem.txt) ===================== */
+const RULES = { n:"p d3", p:"e", d3:"D d2", d2:"D d1", d1:"D", D:"M", M:"N", N:"P[l][l]" };
+const AGE = 7, RU = 3;                       // age e raio r do Planet.cs
+const history = ["n"];
+for (let k=0;k<AGE;k++){
+  history.push(history[k].split(" ").map(s=>RULES[s]??s).join(" "));
+}
+// Layout igual ao loop() do Planet.cs
+function layout(word){
+  let idx=0; const els=[];
+  for (const tok of word.split(" ")){
+    const s = tok[0]==="d" ? tok : tok[0];
+    const el={tok, sym:s};
+    if (s==="n") el.raio=3.5*RU;
+    else if (s[0]==="d"){ const k=+s[1]; const a=RU*(idx+0.5), b=(k+0.5)*RU; el.ri=Math.min(a,b); el.re=Math.max(a,b); }
+    else if (s==="D"){ idx++; el.i=idx; el.R=RU*idx; }
+    else if ("MNP".includes(s)){ idx++; el.i=idx; el.R=RU*idx; el.moons=(tok.match(/l/g)||[]).length; }
+    els.push(el);
+  }
+  return els;
+}
+// Para cada símbolo do passo k, os filhos no passo k+1
+function lineage(k){
+  const from=layout(history[k]), to=layout(history[k+1]); const pairs=[]; let j=0;
+  for (const f of from){
+    const n=(RULES[f.tok]??f.tok).split(" ").length;
+    pairs.push({from:f, to:to.slice(j,j+n)}); j+=n;
+  }
+  return pairs;
+}
+
+/* ===================== Utilitários ===================== */
+function rng(seed){ return function(){ seed|=0; seed=seed+0x6D2B79F5|0; let t=Math.imul(seed^seed>>>15,1|seed); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
+function gauss(r){ let u=0,v=0; while(!u)u=r(); while(!v)v=r(); return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v); }
+const ease = t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
+const seg=(t,a,b)=>clamp((t-a)/(b-a));          // sub-intervalo da transição
+const lerp=(a,b,t)=>a+(b-a)*t;
+function hex(h){ return [parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)]; }
+function mixc(a,b,t){ return [lerp(a[0],b[0],t),lerp(a[1],b[1],t),lerp(a[2],b[2],t)]; }
+const rgba=(c,a)=>`rgba(${c[0]|0},${c[1]|0},${c[2]|0},${a})`;
+const DEG=Math.PI/180;
+
+/* Paletas tiradas dos scripts de Visuals/ */
+const P = {
+  bruma:["#5b4bd6","#9a4bd6","#d66a4b","#3f6bd6"].map(hex),
+  po:["#8f7bff","#c58bff","#ff9a6b","#6f9bff","#ffffff"].map(hex),
+  casulo:["#8f7bff","#c58bff","#6f9bff","#ff9a6b"].map(hex),
+  disco:["#fff2c0","#ff8a3a","#c0305a","#5a3ab0"].map(hex),
+  rocha:["#9a8a78","#7a6c5c","#b0a08c"].map(hex),
+  poeira:["#cfc2a8","#a99a80","#e8dcc2"].map(hex),
+};
+function discColor(u){ const p=u*3, i=Math.min(p|0,2); return mixc(P.disco[i],P.disco[i+1],p-i); }
+
+/* Partículas fixas (mesma semente = mesma forma). O modo "atual" troca a semente em cada passo. */
+function makeParticles(seed){
+  const r=rng(seed);
+  const cloud=[]; for(let i=0;i<900;i++){ const big=i<70; cloud.push({x:gauss(r)*.45,y:gauss(r)*.45*.55,z:gauss(r)*.45,big,c:(big?P.bruma:P.po)[r()*(big?4:5)|0],s:big?lerp(.22,.4,r()):lerp(.008,.016,r())*3, u:r(), a:r()*Math.PI*2}); }
+  const disc=[]; for(let i=0;i<1100;i++){ disc.push({u:Math.sqrt(r()), a:r()*Math.PI*2, y:gauss(r)*.04, s:lerp(.7,1.4,r()), k:i%4===0}); }
+  const ring=[]; for(let i=0;i<260;i++){ ring.push({a:r()*Math.PI*2, w:gauss(r)*.3, y:gauss(r)*.05, s:lerp(.4,1.6,r()), c:P.rocha[r()*3|0]}); }
+  const coc=[]; for(let i=0;i<320;i++){ coc.push({u:r()*2-1, a:r()*Math.PI*2, r:lerp(2,7,r()), c:P.casulo[r()*4|0]}); }
+  const dust=[]; for(let i=0;i<70;i++){ dust.push({a:r()*Math.PI*2, d:lerp(1,1.9,r()), y:gauss(r)*.25, c:P.poeira[r()*3|0]}); }
+  const land=[]; for(let i=0;i<9;i++){ land.push({lon:r()*Math.PI*2, lat:lerp(-.9,.9,r()), sz:lerp(.25,.55,r()), c:["#3f8a4a","#5a9a4a","#8a7a4a","#2f6e3a"][r()*4|0]}); }
+  const crack=[]; for(let i=0;i<7;i++){ const pts=[]; let x=lerp(-.8,.8,r()), y=lerp(-.8,.8,r()); for(let j=0;j<5;j++){ pts.push([x,y]); x+=lerp(-.35,.35,r()); y+=lerp(-.35,.35,r()); } crack.push(pts); }
+  const rock=[]; for(let i=0;i<9;i++){ rock.push(lerp(.75,1.15,r())); }
+  return {cloud,disc,ring,coc,dust,land,crack,rock};
+}
+
+/* ===================== Desenho ===================== */
+class View{
+  constructor(canvas, mode){
+    this.cv=canvas; this.g=canvas.getContext("2d"); this.mode=mode;
+    this.parts=makeParticles(7); this.clock=0; this.seedN=7;
+    this.step=0; this.tr=null;                 // tr = {from,to,t,dir}
+  }
+  get W(){return this.cv.width} get H(){return this.cv.height}
+  proj(x,y,z){ const S=this.W/2/11.8, el=.5; return [this.W/2+x*S, this.H/2+(z*Math.sin(el)-y*Math.cos(el))*S, z, S]; }
+
+  /* ---- elementos ---- */
+  cloud(alpha, collapse, disc){
+    const g=this.g, rot=this.clock*3*DEG, R=3.5*RU;
+    for(let i=0;i<this.parts.cloud.length;i++){
+      const p=this.parts.cloud[i];
+      let x=p.x*R, y=p.y*R, z=p.z*R; const c=Math.cos(rot), s=Math.sin(rot);
+      [x,z]=[x*c-z*s, x*s+z*c];
+      let col=p.c, a=alpha*(p.big?.07:.5), size=p.s*R;
+      if(collapse>0){
+        // 1/3 cai para o núcleo, o resto vai para o disco d3
+        const toCore = i%3===0;
+        let tx,ty,tz;
+        if(toCore){ const k=.25; tx=p.x*k; ty=p.y*k; tz=p.z*k; }
+        else { const rr=lerp(disc.ri,disc.re,p.u), aa=p.a+this.clock*.6/(.6+p.u); tx=Math.cos(aa)*rr; ty=0; tz=Math.sin(aa)*rr; col=mixc(p.c,discColor(p.u),collapse); }
+        const e=ease(collapse); x=lerp(x,tx,e); y=lerp(y,ty,e); z=lerp(z,tz,e);
+        size*=lerp(1,toCore?.3:.6,e);
+        a*= toCore ? (1-seg(collapse,.55,.95)) : (1-seg(collapse,.75,1));
+      }
+      if(a<=.002) continue;
+      const [sx,sy,,S]=this.proj(x,y,z);
+      g.fillStyle=rgba(col,a); g.beginPath(); g.arc(sx,sy,Math.max(.6,size*S*.5),0,7); g.fill();
+    }
+  }
+  disc(ri,re,alpha,opts={}){
+    const g=this.g;
+    for(const p of this.parts.disc){
+      let rr=lerp(ri,re,p.u), a=alpha, col=discColor(p.u);
+      if(opts.toRing && (opts.all||p.k)){ // partículas que condensam no anel
+        const e=ease(opts.t); rr=lerp(rr,opts.toRing,e); col=mixc(col,P.rocha[0],e); a*=1-seg(opts.t,.6,1);
+      }
+      const aa=p.a+this.clock*.6/(.6+p.u);
+      const [sx,sy]=this.proj(Math.cos(aa)*rr,p.y,Math.sin(aa)*rr);
+      g.fillStyle=rgba(col,a*.85); const s=p.s*2.2; g.fillRect(sx-s/2,sy-s/2,s,s);
+    }
+  }
+  ring(R,alpha,clump){
+    const g=this.g, rot=this.clock*8*DEG;
+    for(const p of this.parts.ring){
+      let a=p.a+rot, rr=R+p.w, sz=p.s, al=alpha;
+      if(clump){ // as rochas juntam-se no ângulo do planetesimal
+        const e=ease(clump.t); let d=((clump.ang-a)%(2*Math.PI)+3*Math.PI)%(2*Math.PI)-Math.PI;
+        a+=d*e; rr=lerp(rr,R,e); sz*=lerp(1,.5,e); al*=1-seg(clump.t,.7,1);
+      }
+      const [sx,sy]=this.proj(Math.cos(a)*rr,p.y,Math.sin(a)*rr);
+      g.fillStyle=rgba(p.c,al); const s=1.2+sz*1.6; g.fillRect(sx-s/2,sy-s/2,s,s);
+    }
+  }
+  glow(sx,sy,r,col,a){ const g=this.g, gr=g.createRadialGradient(sx,sy,0,sx,sy,r); gr.addColorStop(0,rgba(col,a)); gr.addColorStop(1,rgba(col,0)); g.fillStyle=gr; g.beginPath(); g.arc(sx,sy,r,0,7); g.fill(); }
+  star(heat,scale,alpha,flash=0){ // heat 0 = proto-estrela, 1 = estrela
+    if(alpha<=0) return;
+    const [sx,sy,,S]=this.proj(0,0,0), r=lerp(.7,1.1,heat)*scale*S;
+    const g=this.g; g.globalAlpha=alpha;
+    const core=mixc(hex("#ff6a2e"),hex("#fff0b8"),heat), halo=mixc(hex("#ff6a2a"),hex("#ffd27a"),heat);
+    this.glow(sx,sy,r*lerp(4.5,4.8,heat)*(1+flash*.5),mixc(hex("#ff6a2a"),hex("#ffaa33"),heat),lerp(.1,.14,heat)+flash*.25);
+    this.glow(sx,sy,r*2.4*(1+flash*.35),halo,lerp(.5,.7,heat));
+    const gr=g.createRadialGradient(sx-r*.2,sy-r*.2,0,sx,sy,r);
+    gr.addColorStop(0,rgba(mixc(core,[255,255,255],.6),1)); gr.addColorStop(1,rgba(core,1));
+    g.fillStyle=gr; g.beginPath(); g.arc(sx,sy,r,0,7); g.fill();
+    g.globalAlpha=1;
+  }
+  cocoon(alpha,blow=0){
+    const g=this.g, k=.7/1.3;
+    for(const p of this.parts.coc){
+      let r=p.r-((this.clock*1.5+p.a*3)%5.6); if(r<1.4) r+=5.6;   // cai em espiral e volta lá para fora
+      r*=1+blow*2.5;
+      const a=p.a+this.clock*(1.5/r), q=Math.sqrt(1-p.u*p.u);
+      const [sx,sy]=this.proj(Math.cos(a)*q*r*k,p.u*.6*r*k,Math.sin(a)*q*r*k);
+      g.fillStyle=rgba(p.c,alpha*.5*(1-blow)); g.fillRect(sx-1,sy-1,2,2);
+    }
+  }
+  bodyPos(R,i){ const ang=(i*97+this.clock*40/Math.pow(i,1.5))*DEG; return [Math.cos(ang)*R,0,Math.sin(ang)*R,ang]; }
+  /* corpo em órbita: m = mistura entre tipos (0..1) */
+  body(type,x,y,z,radius,alpha,opts={}){
+    if(alpha<=0) return;
+    const g=this.g, [sx,sy,,S]=this.proj(x,y,z), r=Math.max(1.5,radius*S);
+    g.save();
+    if(opts.base){ g.fillStyle="#000"; g.beginPath(); g.arc(sx,sy,r*1.02,0,7); g.fill(); return g.restore(); }
+    g.globalAlpha=alpha;
+    if(type==="M"){
+      g.fillStyle="#5a5048"; g.beginPath();
+      this.parts.rock.forEach((k,j)=>{ const a=j/this.parts.rock.length*Math.PI*2+this.clock*.4; const px=sx+Math.cos(a)*r*k, py=sy+Math.sin(a)*r*k; j?g.lineTo(px,py):g.moveTo(px,py); });
+      g.closePath(); g.fill();
+      for(const d of this.parts.dust){ const a=d.a-this.clock*14*DEG; g.fillStyle=rgba(d.c,.7); g.fillRect(sx+Math.cos(a)*d.d*r-0.7,sy+(Math.sin(a)*d.d*.45+d.y)*r-0.7,1.4,1.4); }
+    } else if(type==="N"){
+      this.glow(sx,sy,r*3,hex("#ff5a1a"),.25*(opts.heat??1));
+      g.fillStyle="#2a1a14"; g.beginPath(); g.arc(sx,sy,r,0,7); g.fill();
+      g.save(); g.beginPath(); g.arc(sx,sy,r,0,7); g.clip();
+      g.strokeStyle=rgba(hex("#ff7a20"),.9*(opts.heat??1)); g.lineWidth=Math.max(1,r*.09); g.shadowColor="#ff7a20"; g.shadowBlur=r*.5;
+      const off=(this.clock*.15)%2;
+      for(const c of this.parts.crack){ g.beginPath(); c.forEach(([u,v],j)=>{ let uu=((u+off+1)%2)-1; const px=sx+uu*r, py=sy+v*r; j?g.lineTo(px,py):g.moveTo(px,py); }); g.stroke(); }
+      g.restore();
+    } else if(type==="P"){
+      g.fillStyle="#1d4f8f"; g.beginPath(); g.arc(sx,sy,r,0,7); g.fill();
+      g.save(); g.beginPath(); g.arc(sx,sy,r,0,7); g.clip();
+      for(const l of this.parts.land){ const lon=l.lon+this.clock*.35; const u=Math.sin(lon); if(Math.cos(lon)<-.1) continue; g.fillStyle=l.c; g.beginPath(); g.ellipse(sx+u*r*Math.cos(l.lat*1.2),sy+l.lat*r,l.sz*r*Math.max(.25,Math.cos(lon)),l.sz*r*.7,0,0,7); g.fill(); }
+      g.fillStyle="#eef4f8"; g.fillRect(sx-r,sy-r,2*r,r*.18); g.fillRect(sx-r,sy+r*.84,2*r,r*.18);
+      g.restore();
+      const at=g.createRadialGradient(sx,sy,r*.85,sx,sy,r*1.35); at.addColorStop(0,"rgba(90,160,255,0)"); at.addColorStop(.35,`rgba(90,160,255,${.55*(opts.atm??1)})`); at.addColorStop(1,"rgba(90,160,255,0)");
+      g.fillStyle=at; g.beginPath(); g.arc(sx,sy,r*1.35,0,7); g.fill();
+    } else if(type==="l"){
+      g.fillStyle="#9a9a9a"; g.beginPath(); g.arc(sx,sy,r,0,7); g.fill();
+      g.fillStyle="#5a5a5a"; g.beginPath(); g.arc(sx-r*.3,sy-r*.2,r*.25,0,7); g.arc(sx+r*.35,sy+r*.25,r*.18,0,7); g.fill();
+    }
+    // sombra: lado oposto à estrela (centro)
+    if(type!=="N" || true){
+      const [cx,cy]=this.proj(0,0,0); const dx=sx-cx, dy=sy-cy, L=Math.hypot(dx,dy)||1;
+      const sh=g.createLinearGradient(sx-dx/L*r,sy-dy/L*r,sx+dx/L*r,sy+dy/L*r);
+      sh.addColorStop(0,"rgba(0,0,0,0)"); sh.addColorStop(.5,"rgba(0,0,0,.15)"); sh.addColorStop(1,"rgba(0,0,0,.8)");
+      g.fillStyle=sh; g.beginPath(); g.arc(sx,sy,r*(type==="M"?1.15:1.01),0,7); g.fill();
+    }
+    g.restore();
+  }
+  moons(px,py,pz,n,alpha,emerge=1){
+    for(let j=0;j<n;j++){
+      const d=(1.25+j*.35)*lerp(.2,1,ease(emerge)), ang=(j*180+this.clock*(70-j*30))*DEG, inc=(j%2===0?-12:20)*DEG;
+      let x=Math.cos(ang)*d, z=Math.sin(ang)*d, y=-z*Math.sin(inc); z=z*Math.cos(inc);
+      this.queue.push({z:pz+z, f:()=>this.body("l",px+x,py+y,pz+z,.13*lerp(.3,1,emerge),alpha*seg(emerge,0,.3))});
+    }
+  }
+
+  /* ---- cena estável de um passo ---- */
+  drawStatic(el,a=1){
+    switch(el.sym[0]){
+      case "n": this.cloud(a,0); break;
+      case "p": this.cocoon(a); this.queue.push({z:0,f:()=>this.star(0,1,a)}); break;
+      case "e": this.queue.push({z:0,f:()=>this.star(1,1,a)}); break;
+      case "d": this.disc(el.ri,el.re,a); break;
+      case "D": this.ring(el.R,a); break;
+      default: { // M N P
+        const [x,y,z]=this.bodyPos(el.R,el.i), rad={M:.25,N:.45,P:.7}[el.sym];
+        this.queue.push({z,f:()=>this.body(el.sym,x,y,z,rad,a)});
+        if(el.moons) this.moons(x,y,z,el.moons,a);
+      }
+    }
+  }
+  /* ---- transição de um símbolo para os filhos ---- */
+  drawTrans(from,to,t){
+    const s=from.sym;
+    if(to.length===1 && to[0].tok===from.tok){ this.drawStatic(to[0]); return; }
+    if(s==="n"){ // nebulosa -> proto-estrela + disco
+      const d=to[1];
+      this.cloud(1,t,d);
+      this.disc(d.ri,d.re,seg(t,.6,1));
+      this.cocoon(seg(t,.45,1));
+      const sc=ease(seg(t,.35,.9)); this.queue.push({z:0,f:()=>this.star(0,sc,seg(t,.35,.6))});
+      return;
+    }
+    if(s==="p"){ // proto-estrela -> estrela
+      const h=ease(seg(t,.1,.8)); const flash=Math.sin(Math.PI*seg(t,.4,.9));
+      this.cocoon(1,ease(t));
+      this.queue.push({z:0,f:()=>this.star(h,1,1,flash)});
+      return;
+    }
+    if(s[0]==="d"){ // disco -> anel (+ disco mais pequeno)
+      const ring=to[0], nd=to[1], e=ease(t);
+      if(nd){ this.disc(lerp(from.ri,nd.ri,e),lerp(from.re,nd.re,e),1); this.disc(from.ri,from.re,1-seg(t,0,.25),{toRing:ring.R,t}); }
+      else this.disc(from.ri,from.re,1,{toRing:ring.R,t,all:true});
+      this.ring(ring.R,seg(t,.45,1));
+      return;
+    }
+    const tgt=to[0];
+    const [x,y,z,ang]=this.bodyPos(tgt.R,tgt.i);
+    if(s==="D"){ // anel -> planetesimal
+      this.ring(from.R,1,{t,ang});
+      const g=ease(seg(t,.4,1)); this.queue.push({z,f:()=>this.body("M",x,y,z,.25*lerp(.2,1,g),seg(t,.4,.7))});
+      return;
+    }
+    if(s==="M"){ // planetesimal -> proto-planeta
+      const e=ease(t), r=lerp(.25,.45,e);
+      this.queue.push({z,f:()=>{ this.body("M",x,y,z,r,1,{base:1}); this.body("M",x,y,z,r,1-seg(t,.3,.8)); this.body("N",x,y,z,r,seg(t,.3,.8),{heat:seg(t,.4,1)}); }});
+      return;
+    }
+    if(s==="N"){ // proto-planeta -> planeta + luas
+      const e=ease(t), r=lerp(.45,.7,e);
+      this.queue.push({z,f:()=>{ this.body("N",x,y,z,r,1,{base:1}); this.body("N",x,y,z,r,1-seg(t,.25,.75),{heat:1-seg(t,0,.6)}); this.body("P",x,y,z,r,seg(t,.25,.75),{atm:seg(t,.5,1)}); }});
+      this.moons(x,y,z,tgt.moons,1,seg(t,.55,1));
+      return;
+    }
+    to.forEach(el=>this.drawStatic(el));
+  }
+
+  frame(dt){
+    this.clock+=dt;
+    const g=this.g;
+    g.globalCompositeOperation="source-over"; g.fillStyle="#000"; g.fillRect(0,0,this.W,this.H);
+    g.globalCompositeOperation="lighter";
+    this.queue=[];
+    if(this.tr){
+      const {k,t}=this.tr;                       // transição do passo k para k+1, t em 0..1
+      for(const {from,to} of lineage(k)) this.drawTrans(from,to,t);
+    } else {
+      for(const el of layout(history[this.step])) this.drawStatic(el);
+    }
+    // corpos e estrela por profundidade (os de trás primeiro)
+    g.globalCompositeOperation="source-over";
+    this.queue.sort((a,b)=>a.z-b.z).forEach(q=>{ g.globalCompositeOperation = q.z===0?"lighter":"source-over"; q.f(); });
+    g.globalCompositeOperation="source-over";
+  }
+}
+
+/* ===================== Controlo ===================== */
+const A=new View(document.getElementById("cA"),"atual");
+const B=new View(document.getElementById("cB"),"correcao");
+let step=0, playing=false, playTimer=0, dur=2, spd=1;
+
+const capB=document.getElementById("capB");
+const CAPS={
+  n:"<b>n → p d3</b> · a nebulosa colapsa: o gás cai para o centro e acende a proto-estrela, o resto achata-se no disco.",
+  p:"<b>p → e</b> · a proto-estrela acende como estrela; o casulo de gás é soprado para fora.",
+  d:"<b>dk → D dk-1</b> · a parte de dentro do disco condensa num anel de rochas e o disco encolhe.",
+  d1:"<b>d1 → D</b> · o último disco condensa todo num anel.",
+  D:"<b>D → M</b> · as rochas do anel juntam-se num planetesimal.",
+  M:"<b>M → N</b> · o planetesimal cresce e aquece até virar bola de magma.",
+  N:"<b>N → P[l][l]</b> · o magma arrefece, ganha oceanos e atmosfera, e soltam-se duas luas.",
+};
+function rulesIn(k){ // regras que mudam entre o passo k e k+1
+  const r=new Set(); for(const {from,to} of lineage(k)){ if(to.length===1&&to[0].tok===from.tok) continue; const s=from.sym; r.add(s==="d1"?"d1":s[0]==="d"?"d":s); } return [...r];
+}
+function showCaption(k){
+  const rs=rulesIn(k); capB.innerHTML = rs.map(r=>CAPS[r]).join("<br>");
+  document.querySelectorAll("#tbl tr[data-r]").forEach(tr=>tr.classList.toggle("on",rs.includes(tr.dataset.r)));
+}
+function ui(){
+  document.getElementById("stepTxt").textContent=`${step} / ${AGE}`;
+  document.getElementById("wordTxt").textContent=history[step];
+  document.getElementById("bPrev").disabled=step===0;
+  document.getElementById("bNext").disabled=step===AGE;
+}
+function go(dir){
+  if(B.tr) return;                               // espera que a transição acabe
+  const ns=step+dir; if(ns<0||ns>AGE) return;
+  // ATUAL: apaga tudo e cria de novo (novas partículas, órbitas voltam à fase inicial)
+  A.seedN++; A.parts=makeParticles(A.seedN); A.clock=0; A.step=ns;
+  // CORREÇÃO: anima
+  const k=dir>0?step:ns;
+  B.tr={k, t:dir>0?0:1, dir};
+  showCaption(k);
+  step=ns; ui();
+}
+document.getElementById("bNext").onclick=()=>go(1);
+document.getElementById("bPrev").onclick=()=>go(-1);
+document.getElementById("bReset").onclick=()=>{ playing=false; setPlay(); step=0; A.step=0; A.clock=0; A.seedN++; A.parts=makeParticles(A.seedN); B.tr=null; B.step=0; capB.textContent="Carrega em «Passo seguinte» para ver a primeira transição."; document.querySelectorAll("#tbl tr").forEach(t=>t.classList.remove("on")); ui(); };
+function setPlay(){ document.getElementById("bPlay").textContent=playing?"❚❚ Pausa":"▶ Play"; }
+document.getElementById("bPlay").onclick=()=>{ if(step>=AGE&&!playing) return; playing=!playing; playTimer=0; setPlay(); if(playing&&!B.tr) go(1); };
+const durI=document.getElementById("dur"), spdI=document.getElementById("spd");
+durI.oninput=()=>{ dur=+durI.value; document.getElementById("durTxt").textContent=dur.toFixed(1)+" s"; };
+spdI.oninput=()=>{ spd=+spdI.value; document.getElementById("spdTxt").textContent=spd+"×"; };
+
+let last=performance.now();
+function loop(now){
+  const dt=Math.min(.05,(now-last)/1000)*spd; last=now;
+  if(B.tr){
+    B.tr.t+=B.tr.dir*dt/dur;
+    if(B.tr.t>=1||B.tr.t<=0){ B.step=step; B.tr=null; }
+  } else if(playing){
+    playTimer+=dt;
+    if(playTimer>=2){ playTimer=0; if(step<AGE) go(1); else { playing=false; setPlay(); } }   // playInterval = 2 s
+  }
+  A.frame(dt); B.frame(dt);
+  requestAnimationFrame(loop);
+}
+ui(); requestAnimationFrame(loop);
+</script>
+</body>
+</html>
