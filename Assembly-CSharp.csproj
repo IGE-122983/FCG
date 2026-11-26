@@ -61,8 +61,8 @@
     <Compile Include="Assets\Scripts\AnimadorOrbitalFase2.cs" />
     <Compile Include="Assets\Scripts\Visuals\Orbita.cs" />
     <Compile Include="Assets\Scripts\SliderValueDisplay.cs" />
-    <Compile Include="Assets\Scripts\Visuals\Nuvem.cs" />
     <Compile Include="Assets\Scripts\SimulacaoFase2.cs" />
+    <Compile Include="Assets\Scripts\Visuals\Nuvem.cs" />
     <Compile Include="Assets\Scripts\Visuals\Anel.cs" />
     <Compile Include="Assets\Scripts\Visuals\Disco.cs" />
     <Compile Include="Assets\Scripts\Visuals\Texturas.cs" />

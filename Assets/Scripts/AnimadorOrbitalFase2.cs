@@ -83,7 +83,7 @@ namespace SistemaPlanetario.Fase2
             Quaternion orbita = Quaternion.AngleAxis(anguloOrbita[c.linhagem] * Mathf.Rad2Deg, Vector3.up);
             c.pivotOrbita.localRotation = orbita;
 
-            // Rotação própria em torno do vetor u da tartaruga (sem a rotação herdada do pivot)
+            // Rotação própria 
             Quaternion rotacao = Quaternion.AngleAxis(anguloRotacao[c.linhagem] * Mathf.Rad2Deg, c.eixoRotacaoLocal);
             c.transform.localRotation = Quaternion.Inverse(orbita) * rotacao;
         }

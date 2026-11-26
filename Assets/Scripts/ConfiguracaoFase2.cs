@@ -6,7 +6,7 @@ using UnityEngine;
 namespace SistemaPlanetario.Fase2
 {
     [Serializable]
-    public struct ParametrosOrbitais
+public struct ParametrosOrbitais
     {
         public float velocidadeRotacao; // alfa (rad/s)
         public float velocidadeOrbita;  // beta (rad/s)
@@ -58,7 +58,7 @@ namespace SistemaPlanetario.Fase2
 
         public List<ProducaoEstocastica> producoes = new List<ProducaoEstocastica>();
 
-        public static bool TentarCarregar(TextAsset ficheiro, out ConfiguracaoFase2 config, out string erro)
+        public static bool CarregarFicheiro(TextAsset ficheiro, out ConfiguracaoFase2 config, out string erro)
         {
             config = null;
             erro = null;

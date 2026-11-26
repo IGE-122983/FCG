@@ -54,7 +54,7 @@ namespace SistemaPlanetario.Fase2
             passoAtual = 0;
             Terminou = false;
 
-            if (!ConfiguracaoFase2.TentarCarregar(ficheiro, out config, out erro))
+            if (!ConfiguracaoFase2.CarregarFicheiro(ficheiro, out config, out erro))
                 return false;
 
             ReiniciarComSemente(semente);
