@@ -1,5 +1,5 @@
 using System.Collections;
-using System.Collections.Generic;
+using System.Globalization;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -20,7 +20,9 @@ namespace SistemaPlanetario.Fase2
         [SerializeField] private float playInterval = 2f;
         [Range(AnimadorOrbitalFase2.VelocidadeMinima, AnimadorOrbitalFase2.VelocidadeMaxima)]
         [SerializeField] private float velocidadeAnimacao = 1f;
+        [Tooltip("Slider em escala logarítmica: 0 = x1, 4 = x10000.")]
         [SerializeField] private Slider velocidadeSlider;
+        [SerializeField] private Slider intervaloSlider;
 
         [Header("Nave Espacial (Opcional)")]
         [SerializeField] private NaveEspacialFase2 naveEspacial;
@@ -34,6 +36,13 @@ namespace SistemaPlanetario.Fase2
         [SerializeField] private TMP_Text sementeOrbitaText;
         [SerializeField] private Button nextButton;
         [SerializeField] private Button previousButton;
+
+        [Header("UI das sementes e da fase (opcional)")]
+        [SerializeField] private TMP_InputField sementeDerivacaoInput;
+        [SerializeField] private TMP_InputField sementeOrbitaInput;
+        [SerializeField] private Toggle faseAleatoriaToggle;
+        [Tooltip("Se algum controlo acima não estiver ligado, mostra um painel simples no canto para o substituir.")]
+        [SerializeField] private bool painelDeRecurso = true;
 
         private readonly LSystemEstocastico motor = new LSystemEstocastico();
         private InterpretadorFase2 interpretador;
@@ -62,17 +71,31 @@ namespace SistemaPlanetario.Fase2
         {
             if (velocidadeSlider != null)
             {
-                velocidadeSlider.minValue = AnimadorOrbitalFase2.VelocidadeMinima;
-                velocidadeSlider.maxValue = AnimadorOrbitalFase2.VelocidadeMaxima;
-                velocidadeSlider.value = velocidadeAnimacao;
-                velocidadeSlider.onValueChanged.AddListener(AplicarVelocidade);
+                velocidadeSlider.minValue = 0f;
+                velocidadeSlider.maxValue = 4f;
+                velocidadeSlider.wholeNumbers = false;
+                velocidadeSlider.SetValueWithoutNotify(Mathf.Log10(Mathf.Max(1f, velocidadeAnimacao)));
+                velocidadeSlider.onValueChanged.AddListener(OnSliderVelocidade);
             }
+
+            if (intervaloSlider != null)
+            {
+                intervaloSlider.SetValueWithoutNotify(playInterval);
+                intervaloSlider.onValueChanged.AddListener(DefinirIntervalo);
+            }
+
+            if (sementeDerivacaoInput != null) sementeDerivacaoInput.onEndEdit.AddListener(DefinirSementeDerivacaoTexto);
+            if (sementeOrbitaInput != null) sementeOrbitaInput.onEndEdit.AddListener(DefinirSementeOrbitaTexto);
+            if (faseAleatoriaToggle != null) faseAleatoriaToggle.onValueChanged.AddListener(DefinirFaseAleatoria);
         }
 
         private void OnDisable()
         {
-            if (velocidadeSlider != null)
-                velocidadeSlider.onValueChanged.RemoveListener(AplicarVelocidade);
+            if (velocidadeSlider != null) velocidadeSlider.onValueChanged.RemoveListener(OnSliderVelocidade);
+            if (intervaloSlider != null) intervaloSlider.onValueChanged.RemoveListener(DefinirIntervalo);
+            if (sementeDerivacaoInput != null) sementeDerivacaoInput.onEndEdit.RemoveListener(DefinirSementeDerivacaoTexto);
+            if (sementeOrbitaInput != null) sementeOrbitaInput.onEndEdit.RemoveListener(DefinirSementeOrbitaTexto);
+            if (faseAleatoriaToggle != null) faseAleatoriaToggle.onValueChanged.RemoveListener(DefinirFaseAleatoria);
         }
 
         private void Start()
@@ -83,60 +106,92 @@ namespace SistemaPlanetario.Fase2
                 return;
             }
 
-            AplicarVelocidade(velocidadeSlider != null ? velocidadeSlider.value : velocidadeAnimacao);
-            ConfigurarNaveEInterprete();
-            ReconstruirPassoAtual(null);
+            if (sementeDerivacaoInput != null) sementeDerivacaoInput.SetTextWithoutNotify(sementeDerivacao.ToString());
+            if (sementeOrbitaInput != null) sementeOrbitaInput.SetTextWithoutNotify(sementeOrbita.ToString());
+            if (faseAleatoriaToggle != null) faseAleatoriaToggle.SetIsOnWithoutNotify(faseInicialAleatoria);
+
+            AplicarVelocidade(velocidadeAnimacao);
+            ConfigurarNaveEAnimador();
+            ReconstruirPassoAtual();
             AtualizarUI();
         }
 
-        private void Update()
+        // ---------------------------------------------------------------
+        //  Velocidade da animação (x1 a x10^4)
+        // ---------------------------------------------------------------
+        private void OnSliderVelocidade(float valorLog)
         {
-            AtualizarTextoVelocidade();
+            AplicarVelocidade(Mathf.Pow(10f, valorLog));
         }
 
         public void AplicarVelocidade(float novaVelocidade)
         {
-            velocidadeAnimacao = Mathf.Clamp(
-                novaVelocidade,
-                AnimadorOrbitalFase2.VelocidadeMinima,
-                AnimadorOrbitalFase2.VelocidadeMaxima
-            );
+            velocidadeAnimacao = Mathf.Clamp(novaVelocidade, AnimadorOrbitalFase2.VelocidadeMinima, AnimadorOrbitalFase2.VelocidadeMaxima);
 
             if (animador != null)
                 animador.MultiplicadorVelocidade = velocidadeAnimacao;
 
-            if (velocidadeSlider != null && !Mathf.Approximately(velocidadeSlider.value, velocidadeAnimacao))
-                velocidadeSlider.SetValueWithoutNotify(velocidadeAnimacao);
+            if (velocidadeSlider != null)
+                velocidadeSlider.SetValueWithoutNotify(Mathf.Log10(velocidadeAnimacao));
 
             AtualizarTextoVelocidade();
         }
 
+        public void DefinirIntervalo(float segundos)
+        {
+            playInterval = Mathf.Max(0.05f, segundos);
+        }
+
+        // ---------------------------------------------------------------
+        //  Sementes e fase inicial
+        // ---------------------------------------------------------------
         public void DefinirSementeDerivacao(int novaSemente)
         {
             sementeDerivacao = novaSemente;
             ResetSystem();
         }
 
+        public void DefinirSementeDerivacaoTexto(string texto)
+        {
+            if (int.TryParse(texto, NumberStyles.Integer, CultureInfo.InvariantCulture, out int v))
+                DefinirSementeDerivacao(v);
+        }
+
         public void DefinirSementeOrbita(int novaSemente)
         {
             sementeOrbita = novaSemente;
-            if (interpretador != null)
-                interpretador.SementeOrbita = sementeOrbita;
+            ReiniciarFases();
+        }
 
-            ReconstruirPassoAtual(passoAtualCena);
-            AtualizarUI();
+        public void DefinirSementeOrbitaTexto(string texto)
+        {
+            if (int.TryParse(texto, NumberStyles.Integer, CultureInfo.InvariantCulture, out int v))
+                DefinirSementeOrbita(v);
+        }
+
+        public void DefinirFaseAleatoria(bool aleatoria)
+        {
+            faseInicialAleatoria = aleatoria;
+            ReiniciarFases();
         }
 
         public void AlternarModoFaseOrbital()
         {
-            faseInicialAleatoria = !faseInicialAleatoria;
-            if (interpretador != null)
-                interpretador.FaseInicialAleatoria = faseInicialAleatoria;
+            DefinirFaseAleatoria(!faseInicialAleatoria);
+            if (faseAleatoriaToggle != null) faseAleatoriaToggle.SetIsOnWithoutNotify(faseInicialAleatoria);
+        }
 
-            ReconstruirPassoAtual(passoAtualCena);
+        private void ReiniciarFases()
+        {
+            ConfigurarNaveEAnimador();
+            animador.Esquecer();
+            ReconstruirPassoAtual();
             AtualizarUI();
         }
 
+        // ---------------------------------------------------------------
+        //  Passos
+        // ---------------------------------------------------------------
         public void NextStep()
         {
             AvancarInterno();
@@ -150,8 +205,7 @@ namespace SistemaPlanetario.Fase2
                 return false;
             }
 
-            InterpretadorFase2.PassoCena anterior = passoAtualCena;
-            ReconstruirPassoAtual(anterior);
+            ReconstruirPassoAtual();
             AtualizarUI();
             return true;
         }
@@ -161,8 +215,7 @@ namespace SistemaPlanetario.Fase2
             if (!motor.RecuarPasso())
                 return;
 
-            InterpretadorFase2.PassoCena anterior = passoAtualCena;
-            ReconstruirPassoAtual(anterior);
+            ReconstruirPassoAtual();
             AtualizarUI();
         }
 
@@ -223,11 +276,11 @@ namespace SistemaPlanetario.Fase2
                 motor.ReiniciarComSemente(sementeDerivacao);
             }
 
-            ConfigurarNaveEInterprete();
+            ConfigurarNaveEAnimador();
+            animador.Esquecer();
             interpretador.LimparCena();
             passoAtualCena = null;
-
-            ReconstruirPassoAtual(null);
+            ReconstruirPassoAtual();
 
             if (naveEspacial != null)
                 naveEspacial.ReiniciarEstado();
@@ -235,41 +288,40 @@ namespace SistemaPlanetario.Fase2
             AtualizarUI();
         }
 
-        private void ConfigurarNaveEInterprete()
+        private void ConfigurarNaveEAnimador()
         {
-            if (interpretador != null)
+            if (animador != null)
             {
-                interpretador.FaseInicialAleatoria = faseInicialAleatoria;
-                interpretador.SementeOrbita = sementeOrbita;
+                animador.FaseInicialAleatoria = faseInicialAleatoria;
+                animador.SementeOrbita = sementeOrbita;
             }
 
             if (naveEspacial != null && motor.Config != null)
                 naveEspacial.Configurar(motor.Config);
         }
 
-        private void ReconstruirPassoAtual(InterpretadorFase2.PassoCena passoAnterior)
+        private void ReconstruirPassoAtual()
         {
             if (interpretador == null || motor.Config == null)
                 return;
 
-            InterpretadorFase2.PassoCena novoPasso = interpretador.ConstruirPasso(
-                motor.SimbolosAtuais,
-                motor.Config,
-                motor.PassoAtual
-            );
+            InterpretadorFase2.PassoCena novo = interpretador.ConstruirPasso(motor.SimbolosAtuais, motor.Config, motor.PassoAtual);
 
             if (animador != null)
-                animador.RegistarPasso(novoPasso, passoAnterior);
+                animador.RegistarPasso(novo);
 
             if (naveEspacial != null)
-                naveEspacial.DefinirCorposAtratores(novoPasso.corposComMassa);
+                naveEspacial.DefinirCorposAtratores(novo.corposComMassa);
 
-            if (passoAnterior != null && passoAnterior.raiz != null)
-                Destroy(passoAnterior.raiz.gameObject);
+            if (passoAtualCena != null && passoAtualCena.raiz != null)
+                Destroy(passoAtualCena.raiz.gameObject);
 
-            passoAtualCena = novoPasso;
+            passoAtualCena = novo;
         }
 
+        // ---------------------------------------------------------------
+        //  UI
+        // ---------------------------------------------------------------
         private void AtualizarUI()
         {
             if (stepText != null)
@@ -285,10 +337,7 @@ namespace SistemaPlanetario.Fase2
                 sementeDerivacaoText.text = $"Seed Derivação: {sementeDerivacao}";
 
             if (sementeOrbitaText != null)
-            {
-                string modo = faseInicialAleatoria ? $"PRNG ({sementeOrbita})" : "0 (Fixa)";
-                sementeOrbitaText.text = $"Fase Órbita: {modo}";
-            }
+                sementeOrbitaText.text = faseInicialAleatoria ? $"Fase Órbita: aleatória ({sementeOrbita})" : "Fase Órbita: 0";
 
             if (nextButton != null)
                 nextButton.interactable = !motor.Terminou;
@@ -299,10 +348,73 @@ namespace SistemaPlanetario.Fase2
             AtualizarTextoVelocidade();
         }
 
+        private string TextoVelocidade()
+        {
+            var nf = new NumberFormatInfo { NumberGroupSeparator = " " };
+            return "x" + Mathf.RoundToInt(velocidadeAnimacao).ToString("N0", nf);
+        }
+
         private void AtualizarTextoVelocidade()
         {
             if (velocidadeText != null)
-                velocidadeText.text = $"Velocidade: x{velocidadeAnimacao:0.##}";
+                velocidadeText.text = $"Velocidade: {TextoVelocidade()}";
+        }
+
+        // ---------------------------------------------------------------
+        //  Painel de recurso (só aparece para os controlos que não estão ligados na cena)
+        // ---------------------------------------------------------------
+        private string textoSemD, textoSemO;
+        private GUIStyle estiloCaixa, estiloTexto;
+
+        private void OnGUI()
+        {
+            if (!painelDeRecurso) return;
+
+            bool faltaSementes = sementeDerivacaoInput == null || sementeOrbitaInput == null;
+            bool faltaFase = faseAleatoriaToggle == null;
+            bool faltaVelocidade = velocidadeSlider == null;
+            if (!faltaSementes && !faltaFase && !faltaVelocidade) return;
+
+            if (estiloCaixa == null)
+            {
+                estiloCaixa = new GUIStyle(GUI.skin.box) { padding = new RectOffset(12, 12, 10, 10) };
+                estiloTexto = new GUIStyle(GUI.skin.label) { fontSize = 12 };
+                textoSemD = sementeDerivacao.ToString();
+                textoSemO = sementeOrbita.ToString();
+            }
+
+            float w = 240f, x = Screen.width - w - 16f, y = 16f;
+            GUILayout.BeginArea(new Rect(x, y, w, 230f), estiloCaixa);
+
+            if (faltaSementes)
+            {
+                GUILayout.Label("Semente da derivação", estiloTexto);
+                GUILayout.BeginHorizontal();
+                textoSemD = GUILayout.TextField(textoSemD);
+                if (GUILayout.Button("OK", GUILayout.Width(40))) DefinirSementeDerivacaoTexto(textoSemD);
+                GUILayout.EndHorizontal();
+
+                GUILayout.Label("Semente da órbita", estiloTexto);
+                GUILayout.BeginHorizontal();
+                textoSemO = GUILayout.TextField(textoSemO);
+                if (GUILayout.Button("OK", GUILayout.Width(40))) DefinirSementeOrbitaTexto(textoSemO);
+                GUILayout.EndHorizontal();
+            }
+
+            if (faltaFase)
+            {
+                bool novo = GUILayout.Toggle(faseInicialAleatoria, faseInicialAleatoria ? " Fase inicial: aleatória" : " Fase inicial: zero");
+                if (novo != faseInicialAleatoria) DefinirFaseAleatoria(novo);
+            }
+
+            if (faltaVelocidade)
+            {
+                GUILayout.Label($"Velocidade: {TextoVelocidade()}", estiloTexto);
+                float v = GUILayout.HorizontalSlider(Mathf.Log10(velocidadeAnimacao), 0f, 4f);
+                if (!Mathf.Approximately(v, Mathf.Log10(velocidadeAnimacao))) AplicarVelocidade(Mathf.Pow(10f, v));
+            }
+
+            GUILayout.EndArea();
         }
     }
 }
