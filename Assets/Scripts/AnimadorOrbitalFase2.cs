@@ -3,10 +3,13 @@ using UnityEngine;
 
 namespace SistemaPlanetario.Fase2
 {
+    // Anima a órbita (beta) e a rotação própria (alfa) dos planetesimais,
+    // proto-planetas, planetas e luas. Guarda o ângulo de cada corpo pela
+    // sua linhagem, para a fase se manter nas transições Pc -> Pb -> Pa.
     public class AnimadorOrbitalFase2 : MonoBehaviour
     {
         public const float VelocidadeMinima = 1f;
-        public const float VelocidadeMaxima = 10000f;
+        public const float VelocidadeMaxima = 10000f;   // x10^4 (enunciado)
 
         [Header("Velocidade da animação")]
         [Range(VelocidadeMinima, VelocidadeMaxima)]
@@ -18,122 +21,71 @@ namespace SistemaPlanetario.Fase2
             set => multiplicadorVelocidade = Mathf.Clamp(value, VelocidadeMinima, VelocidadeMaxima);
         }
 
-        private readonly Dictionary<Transform, float> faseAtualPorCorpo = new Dictionary<Transform, float>();
+        // Fase inicial: zero, ou sorteada com o gerador da semente da órbita
+        public bool FaseInicialAleatoria { get; set; } = true;
+        public int SementeOrbita { get; set; } = 12345;
 
-        public void RegistarPasso(InterpretadorFase2.PassoCena passo, InterpretadorFase2.PassoCena passoAnterior = null)
+        private readonly Dictionary<int, float> anguloOrbita = new Dictionary<int, float>();
+        private readonly Dictionary<int, float> anguloRotacao = new Dictionary<int, float>();
+        private readonly List<InterpretadorFase2.CorpoEstelarInfo> corpos = new List<InterpretadorFase2.CorpoEstelarInfo>();
+
+        // Esquece as fases guardadas (reset, nova semente, mudança de modo da fase)
+        public void Esquecer()
         {
-            faseAtualPorCorpo.Clear();
+            anguloOrbita.Clear();
+            anguloRotacao.Clear();
+        }
+
+        public void RegistarPasso(InterpretadorFase2.PassoCena passo)
+        {
+            corpos.Clear();
             if (passo == null) return;
 
-            Dictionary<string, float> fasesPorChave = new Dictionary<string, float>();
-            if (passoAnterior != null)
-            {
-                int indicePlanetaAnt = 0;
-                foreach (var infoAnt in passoAnterior.corposComMassa)
-                {
-                    if (infoAnt == null) continue;
-                    var animAnt = infoAnt.GetComponent<CorpoOrbitalFase2>();
-                    if (animAnt != null)
-                    {
-                        string chave = ObterChaveLinhagem(infoAnt.simbolo, ref indicePlanetaAnt);
-                        if (!string.IsNullOrEmpty(chave))
-                            fasesPorChave[chave] = animAnt.AnguloOrbitalRad;
-                    }
-                }
-            }
-
-            int indicePlanetaAtual = 0;
             foreach (var info in passo.corposComMassa)
             {
-                if (info == null) continue;
+                if (info == null || info.pivotOrbita == null) continue;
 
-                var anim = info.GetComponent<CorpoOrbitalFase2>();
-                if (anim == null)
-                    anim = info.gameObject.AddComponent<CorpoOrbitalFase2>();
+                if (!anguloOrbita.ContainsKey(info.linhagem))
+                    anguloOrbita[info.linhagem] = FaseInicial(info.linhagem);
+                if (!anguloRotacao.ContainsKey(info.linhagem))
+                    anguloRotacao[info.linhagem] = 0f;
 
-                float faseInicial = info.faseInicialRad;
-                string chave = ObterChaveLinhagem(info.simbolo, ref indicePlanetaAtual);
-
-                if (!string.IsNullOrEmpty(chave) && fasesPorChave.TryGetValue(chave, out float faseHerdada))
-                    faseInicial = faseHerdada;
-
-                anim.Configurar(info, faseInicial);
-                faseAtualPorCorpo[info.transform] = anim.AnguloOrbitalRad;
+                corpos.Add(info);
+                Aplicar(info);
             }
+        }
+
+        private float FaseInicial(int linhagem)
+        {
+            if (!FaseInicialAleatoria) return 0f;
+
+            // Gerador próprio por corpo: a mesma semente dá sempre as mesmas fases
+            var rng = new System.Random(unchecked(SementeOrbita * 73856093 ^ linhagem * 19349663));
+            return (float)(rng.NextDouble() * Mathf.PI * 2.0);
         }
 
         private void Update()
         {
             float dt = Time.deltaTime * multiplicadorVelocidade;
-            if (dt <= 0f) return;
 
-            List<Transform> chaves = new List<Transform>(faseAtualPorCorpo.Keys);
-            foreach (Transform t in chaves)
+            foreach (var c in corpos)
             {
-                if (t == null) continue;
-                var anim = t.GetComponent<CorpoOrbitalFase2>();
-                if (anim != null)
-                {
-                    anim.Avancar(dt);
-                    faseAtualPorCorpo[t] = anim.AnguloOrbitalRad;
-                }
+                if (c == null) continue;
+                anguloOrbita[c.linhagem] += c.velocidadeOrbitaRadPorSeg * dt;
+                anguloRotacao[c.linhagem] += c.velocidadeRotacaoRadPorSeg * dt;
+                Aplicar(c);
             }
         }
 
-        private static string ObterChaveLinhagem(string simbolo, ref int indicePlaneta)
+        private void Aplicar(InterpretadorFase2.CorpoEstelarInfo c)
         {
-            if (simbolo == "Pc" || simbolo == "Pb" || simbolo == "Pa")
-            {
-                string chave = $"PLANETA_{indicePlaneta}";
-                indicePlaneta++;
-                return chave;
-            }
-            return null;
-        }
-    }
+            // Órbita em torno do eixo y do referencial
+            Quaternion orbita = Quaternion.AngleAxis(anguloOrbita[c.linhagem] * Mathf.Rad2Deg, Vector3.up);
+            c.pivotOrbita.localRotation = orbita;
 
-    public class CorpoOrbitalFase2 : MonoBehaviour
-    {
-        private InterpretadorFase2.CorpoEstelarInfo info;
-        private float anguloOrbitalRad;
-
-        public float AnguloOrbitalRad => anguloOrbitalRad;
-
-        public void Configurar(InterpretadorFase2.CorpoEstelarInfo dados, float faseInicialRad)
-        {
-            info = dados;
-            anguloOrbitalRad = faseInicialRad;
-            AtualizarPosicaoOrbital();
-        }
-
-        public void Avancar(float deltaSegundosEscalado)
-        {
-            if (info == null) return;
-
-            if (info.raioOrbita > 0f && Mathf.Abs(info.velocidadeOrbitaRadPorSeg) > 0f)
-            {
-                anguloOrbitalRad += info.velocidadeOrbitaRadPorSeg * deltaSegundosEscalado;
-                AtualizarPosicaoOrbital();
-            }
-
-            if (Mathf.Abs(info.velocidadeRotacaoRadPorSeg) > 0f)
-            {
-                float anguloRotacaoDeg = info.velocidadeRotacaoRadPorSeg * deltaSegundosEscalado * Mathf.Rad2Deg;
-                Vector3 eixo = info.eixoRotacaoLocal.sqrMagnitude > 0.0001f
-                    ? info.eixoRotacaoLocal.normalized
-                    : Vector3.up;
-                transform.Rotate(eixo, anguloRotacaoDeg, Space.Self);
-            }
-        }
-
-        private void AtualizarPosicaoOrbital()
-        {
-            if (info == null) return;
-            transform.localPosition = new Vector3(
-                Mathf.Cos(anguloOrbitalRad) * info.raioOrbita,
-                0f,
-                Mathf.Sin(anguloOrbitalRad) * info.raioOrbita
-            );
+            // Rotação própria em torno do vetor u da tartaruga (sem a rotação herdada do pivot)
+            Quaternion rotacao = Quaternion.AngleAxis(anguloRotacao[c.linhagem] * Mathf.Rad2Deg, c.eixoRotacaoLocal);
+            c.transform.localRotation = Quaternion.Inverse(orbita) * rotacao;
         }
     }
 }

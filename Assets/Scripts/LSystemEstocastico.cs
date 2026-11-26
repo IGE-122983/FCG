@@ -3,13 +3,36 @@ using System.Collections.Generic;
 using UnityEngine;
 
 namespace SistemaPlanetario.Fase2
-{ 
+{
+    // Um símbolo da palavra, com os seus parâmetros.
+    // Os objetos com órbita (Pc, Pb, Pa, La) levam a velocidade angular da
+    // rotação (alfa) e da órbita (beta) que vieram da produção que os gerou.
+    [Serializable]
+    public class SimboloF2
+    {
+        public string id;
+        public float alfa;     // rotação própria (rad/s)
+        public float beta;     // órbita (rad/s)
+        public int linhagem;   // o mesmo corpo ao longo das transições Pc -> Pb -> Pa (para manter a fase)
+
+        public SimboloF2(string id, float alfa, float beta, int linhagem)
+        {
+            this.id = id;
+            this.alfa = alfa;
+            this.beta = beta;
+            this.linhagem = linhagem;
+        }
+
+        public override string ToString() => id;
+    }
+
     public class LSystemEstocastico
     {
         private struct EstadoPasso
         {
-            public List<string> simbolos;
-            public UnityEngine.Random.State estadoRngAntesDoPasso;
+            public List<SimboloF2> simbolos;
+            public UnityEngine.Random.State estadoRngAntesDoPasso; // guardado para recuar e voltar a gerar a mesma palavra
+            public int proximaLinhagem;
         }
 
         private ConfiguracaoFase2 config;
@@ -19,8 +42,8 @@ namespace SistemaPlanetario.Fase2
 
         public ConfiguracaoFase2 Config => config;
         public int PassoAtual => passoAtual;
-        public int TotalPassosDerivados => Math.Max(0, historico.Count - 1);
-        public IReadOnlyList<string> SimbolosAtuais => historico.Count > 0 ? historico[passoAtual].simbolos : Array.Empty<string>();
+        public int SementeDerivacao => sementeDerivacao;
+        public IReadOnlyList<SimboloF2> SimbolosAtuais => historico.Count > 0 ? historico[passoAtual].simbolos : (IReadOnlyList<SimboloF2>)Array.Empty<SimboloF2>();
         public string PalavraAtual => historico.Count > 0 ? string.Join(" ", historico[passoAtual].simbolos) : string.Empty;
         public bool Terminou { get; private set; }
 
@@ -34,8 +57,7 @@ namespace SistemaPlanetario.Fase2
             if (!ConfiguracaoFase2.TentarCarregar(ficheiro, out config, out erro))
                 return false;
 
-            sementeDerivacao = semente;
-            ReiniciarComSemente(sementeDerivacao);
+            ReiniciarComSemente(semente);
             return true;
         }
 
@@ -46,21 +68,26 @@ namespace SistemaPlanetario.Fase2
             sementeDerivacao = novaSemente;
             historico.Clear();
             passoAtual = 0;
-            Terminou = false;
 
-            UnityEngine.Random.State estadoBackup = UnityEngine.Random.state;
+            // Estado inicial do gerador, sem estragar o gerador global do Unity
+            UnityEngine.Random.State backup = UnityEngine.Random.state;
             UnityEngine.Random.InitState(sementeDerivacao);
             UnityEngine.Random.State estadoInicial = UnityEngine.Random.state;
-            UnityEngine.Random.state = estadoBackup;
+            UnityEngine.Random.state = backup;
 
-            List<string> simbolosIniciais = TokenizarPalavra(config.axioma);
+            int linhagem = 0;
+            var iniciais = new List<SimboloF2>();
+            foreach (string id in TokenizarPalavra(config.axioma))
+                iniciais.Add(new SimboloF2(id, 0f, 0f, linhagem++));
+
             historico.Add(new EstadoPasso
             {
-                simbolos = simbolosIniciais,
-                estadoRngAntesDoPasso = estadoInicial
+                simbolos = iniciais,
+                estadoRngAntesDoPasso = estadoInicial,
+                proximaLinhagem = linhagem
             });
 
-            Terminou = !ExisteAlgumaProducaoAplicavel(simbolosIniciais);
+            Terminou = !ExisteAlgumaProducaoAplicavel(iniciais);
         }
 
         public bool AvancarPasso()
@@ -68,6 +95,7 @@ namespace SistemaPlanetario.Fase2
             if (config == null || historico.Count == 0)
                 return false;
 
+            // Já derivado antes (depois de recuar): mostra a mesma palavra
             if (passoAtual + 1 < historico.Count)
             {
                 passoAtual++;
@@ -78,19 +106,21 @@ namespace SistemaPlanetario.Fase2
             if (Terminou)
                 return false;
 
-            EstadoPasso estadoBase = historico[passoAtual];
-            UnityEngine.Random.State estadoBackup = UnityEngine.Random.state;
-            UnityEngine.Random.state = estadoBase.estadoRngAntesDoPasso;
+            EstadoPasso atual = historico[passoAtual];
+            UnityEngine.Random.State backup = UnityEngine.Random.state;
+            UnityEngine.Random.state = atual.estadoRngAntesDoPasso;
 
-            List<string> proximaPalavra = DerivarListaSimbolos(estadoBase.simbolos);
-            UnityEngine.Random.State estadoAposPasso = UnityEngine.Random.state;
+            int proxima = atual.proximaLinhagem;
+            List<SimboloF2> proximaPalavra = DerivarListaSimbolos(atual.simbolos, ref proxima);
+            UnityEngine.Random.State depois = UnityEngine.Random.state;
 
-            UnityEngine.Random.state = estadoBackup;
+            UnityEngine.Random.state = backup;
 
             historico.Add(new EstadoPasso
             {
                 simbolos = proximaPalavra,
-                estadoRngAntesDoPasso = estadoAposPasso
+                estadoRngAntesDoPasso = depois,
+                proximaLinhagem = proxima
             });
 
             passoAtual++;
@@ -114,58 +144,79 @@ namespace SistemaPlanetario.Fase2
             if (config == null) return candidatas;
 
             foreach (var p in config.producoes)
-            {
                 if (p.predecessor == simbolo)
                     candidatas.Add(p);
-            }
+
             return candidatas;
         }
 
-        private bool ExisteAlgumaProducaoAplicavel(List<string> simbolos)
+        // Fim da evolução: nenhum símbolo da palavra tem produção no ficheiro
+        private bool ExisteAlgumaProducaoAplicavel(List<SimboloF2> simbolos)
         {
             if (config == null || simbolos == null) return false;
 
-            foreach (string s in simbolos)
-            {
+            foreach (SimboloF2 s in simbolos)
                 foreach (var p in config.producoes)
-                {
-                    if (p.predecessor == s)
+                    if (p.predecessor == s.id)
                         return true;
-                }
-            }
+
             return false;
         }
 
-        private List<string> DerivarListaSimbolos(List<string> entrada)
+        private List<SimboloF2> DerivarListaSimbolos(List<SimboloF2> entrada, ref int proximaLinhagem)
         {
-            var saida = new List<string>();
+            var saida = new List<SimboloF2>();
 
-            foreach (string simbolo in entrada)
+            foreach (SimboloF2 simbolo in entrada)
             {
-                List<ProducaoEstocastica> candidatas = ObterProducoesPara(simbolo);
+                List<ProducaoEstocastica> candidatas = ObterProducoesPara(simbolo.id);
                 if (candidatas.Count == 0)
                 {
-                    saida.Add(simbolo);
+                    saida.Add(simbolo); // produção identidade
                     continue;
                 }
 
                 ProducaoEstocastica escolhida = SortearPorPeso(candidatas);
-                saida.AddRange(escolhida.sucessor);
+
+                int orbitaisNoCorpo = 0;
+                foreach (string id in escolhida.sucessor)
+                    if (ConfiguracaoFase2.EhSimboloOrbital(id))
+                        orbitaisNoCorpo++;
+
+                // Pc -> Pb -> Pa: o corpo novo é o mesmo corpo, herda a linhagem (e com ela a fase)
+                bool herda = ConfiguracaoFase2.EhSimboloOrbital(simbolo.id) && orbitaisNoCorpo == 1;
+
+                int k = 0;
+                foreach (string id in escolhida.sucessor)
+                {
+                    if (ConfiguracaoFase2.EhSimboloOrbital(id))
+                    {
+                        ParametrosOrbitais o = k < escolhida.orbitasSucessor.Count ? escolhida.orbitasSucessor[k] : default;
+                        k++;
+                        int linhagem = herda ? simbolo.linhagem : proximaLinhagem++;
+                        saida.Add(new SimboloF2(id, o.velocidadeRotacao, o.velocidadeOrbita, linhagem));
+                    }
+                    else
+                    {
+                        saida.Add(new SimboloF2(id, 0f, 0f, proximaLinhagem++));
+                    }
+                }
             }
 
             return saida;
         }
 
+        // Escolhe uma produção com probabilidade proporcional ao peso
         private static ProducaoEstocastica SortearPorPeso(List<ProducaoEstocastica> candidatas)
         {
-            int somaPesos = 0;
+            int soma = 0;
             foreach (var c in candidatas)
-                somaPesos += Math.Max(0, c.peso);
+                soma += Math.Max(0, c.peso);
 
-            if (somaPesos <= 0)
+            if (soma <= 0)
                 return candidatas[0];
 
-            int sorteio = UnityEngine.Random.Range(0, somaPesos);
+            int sorteio = UnityEngine.Random.Range(0, soma);
             int acumulado = 0;
 
             foreach (var c in candidatas)
@@ -178,38 +229,14 @@ namespace SistemaPlanetario.Fase2
             return candidatas[candidatas.Count - 1];
         }
 
+        // No ficheiro, todos os símbolos (incluindo [_ e _]) estão separados por espaços
         public static List<string> TokenizarPalavra(string palavra)
         {
             var tokens = new List<string>();
             if (string.IsNullOrWhiteSpace(palavra))
                 return tokens;
 
-            string[] partes = palavra.Split(new[] { ' ', '\t' }, StringSplitOptions.RemoveEmptyEntries);
-            foreach (string parte in partes)
-            {
-                // Normalmente os símbolos no ficheiro vêm separados por espaço (2 caracteres ou '[' / ']'),
-                // mas se vierem colados com '[' ou ']' separamos com segurança.
-                int i = 0;
-                while (i < parte.Length)
-                {
-                    if (parte[i] == '[' || parte[i] == ']')
-                    {
-                        tokens.Add(parte[i].ToString());
-                        i++;
-                    }
-                    else if (i + 1 < parte.Length && parte[i + 1] != '[' && parte[i + 1] != ']')
-                    {
-                        tokens.Add(parte.Substring(i, 2));
-                        i += 2;
-                    }
-                    else
-                    {
-                        tokens.Add(parte[i].ToString());
-                        i++;
-                    }
-                }
-            }
-
+            tokens.AddRange(palavra.Split(new[] { ' ', '\t' }, StringSplitOptions.RemoveEmptyEntries));
             return tokens;
         }
     }
