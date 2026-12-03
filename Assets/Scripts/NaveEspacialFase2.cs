@@ -1,6 +1,8 @@
 using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
 using SistemaPlanetario.Visuais;
 #if ENABLE_INPUT_SYSTEM
 using UnityEngine.InputSystem;
@@ -157,6 +159,12 @@ namespace SistemaPlanetario.Fase2
 
         private Vector3 LerForcaPropulsao()
         {
+            if (CampoTextoFocado())
+            {
+                propulsorLigado = false;
+                return Vector3.zero;
+            }
+
             float frente = 0f;
             if (Tecla("w") || Tecla("up")) frente += 1f;
             if (Tecla("s") || Tecla("down")) frente -= 1f;
@@ -176,26 +184,50 @@ namespace SistemaPlanetario.Fase2
         // ===================================================================
         private void Update()
         {
-            float dt = Time.deltaTime;
+            if (!CampoTextoFocado())
+            {
+                float dt = Time.deltaTime;
 
-            float yaw = 0f;   // A / D
-            if (Tecla("d") || Tecla("right")) yaw += 1f;
-            if (Tecla("a") || Tecla("left")) yaw -= 1f;
+                float yaw = 0f;   // A / D
+                if (Tecla("d") || Tecla("right")) yaw += 1f;
+                if (Tecla("a") || Tecla("left")) yaw -= 1f;
 
-            float pitch = 0f; // R / F
-            if (Tecla("f")) pitch += 1f;
-            if (Tecla("r")) pitch -= 1f;
+                float pitch = 0f; // R / F
+                if (Tecla("f")) pitch += 1f;
+                if (Tecla("r")) pitch -= 1f;
 
-            float roll = 0f;  // Q / E
-            if (Tecla("q")) roll += 1f;
-            if (Tecla("e")) roll -= 1f;
+                float roll = 0f;  // Q / E
+                if (Tecla("q")) roll += 1f;
+                if (Tecla("e")) roll -= 1f;
 
-            transform.Rotate(new Vector3(pitch, yaw, roll) * (velocidadeRotacaoDeg * dt), Space.Self);
+                transform.Rotate(new Vector3(pitch, yaw, roll) * (velocidadeRotacaoDeg * dt), Space.Self);
 
-            if (TeclaCarregada("v")) AlternarCamara();
-            if (TeclaCarregada("n")) ReiniciarEstado();
+                if (TeclaCarregada("v")) AlternarCamara();
+                if (TeclaCarregada("n")) ReiniciarEstado();
+            }
 
             AtualizarEfeitos();
+        }
+
+        private void OnDestroy()
+        {
+            // A seta é criada na raiz da cena; garante limpeza quando a nave é destruída
+            if (setaGravidade != null)
+                Destroy(setaGravidade.gameObject);
+        }
+
+        /// <summary>Evita controlar a nave enquanto o utilizador escreve num campo de texto da UI.</summary>
+        private static bool CampoTextoFocado()
+        {
+            if (EventSystem.current == null) return false;
+            GameObject selecionado = EventSystem.current.currentSelectedGameObject;
+            if (selecionado == null) return false;
+
+            var tmpInput = selecionado.GetComponent<TMP_InputField>();
+            if (tmpInput != null && tmpInput.isFocused) return true;
+
+            var uiInput = selecionado.GetComponent<InputField>();
+            return uiInput != null && uiInput.isFocused;
         }
 
         private void LateUpdate()
@@ -245,7 +277,14 @@ namespace SistemaPlanetario.Fase2
         private string TextoHud()
         {
             string corpo = corpoMaisForte == null ? "—" : NomeCorpo(corpoMaisForte.simbolo);
-            return $"Velocidade  {velocidade.magnitude:0.00} m/s\n|g|  {aceleracaoGravidadeAtual.magnitude:0.000} m/s²\nAtração maior  {corpo}\nMassa  {massaNave:0.##} kg";
+            string camaraModo = perseguir ? "perseguição" : "livre";
+            return $"Velocidade  {velocidade.magnitude:0.00} m/s\n" +
+                   $"|g|  {aceleracaoGravidadeAtual.magnitude:0.000} m/s²\n" +
+                   $"Atração maior  {corpo}\n" +
+                   $"Massa  {massaNave:0.##} kg\n" +
+                   $"[W/S] motor  [Esp/C] vert.\n" +
+                   $"[A/D R/F Q/E] rodar  [N] reset\n" +
+                   $"[V] câmara: {camaraModo}";
         }
 
         private static string NomeCorpo(string s)
@@ -267,9 +306,9 @@ namespace SistemaPlanetario.Fase2
         {
             if (hudText != null) return;
             if (estiloHud == null) estiloHud = new GUIStyle(GUI.skin.box) { alignment = TextAnchor.UpperLeft, fontSize = 12, padding = new RectOffset(12, 12, 8, 8) };
-            float w = 230f, h = 92f;
+            float w = 265f, h = 140f;
             GUI.Box(new Rect(Screen.width - w - 16f, Screen.height - h - 16f, w, h),
-                TextoHud() + (perseguir ? "\n[V] câmara: perseguição" : "\n[V] câmara: livre"), estiloHud);
+                TextoHud(), estiloHud);
         }
 
         // ===================================================================

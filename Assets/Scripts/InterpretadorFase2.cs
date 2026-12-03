@@ -53,6 +53,7 @@ namespace SistemaPlanetario.Fase2
             public float velocidadeOrbitaRadPorSeg;   // beta
             public int linhagem;                      // mantém a fase entre Pc -> Pb -> Pa
             public Vector3 eixoRotacaoLocal = Vector3.up; // u da tartaruga, no referencial onde está
+            public Quaternion orientacaoInicialLocal = Quaternion.identity; // orientação base (h, -l, u) para alinhar os polos com u
             public Transform pivotOrbita;             // roda em torno do eixo y do referencial (null = sem órbita)
         }
 
@@ -89,7 +90,11 @@ namespace SistemaPlanetario.Fase2
                 switch (s.id)
                 {
                     // ---------- Estado da tartaruga ----------
-                    case "ff": t.posicao += t.h * config.deslocamentoC; break;
+                    case "ff":
+                        t.posicao += t.h * config.deslocamentoC;
+                        // Ao avançar após um objeto orbital, o próximo [_ já não pertence ao corpo anterior
+                        ultimoOrbital = null;
+                        break;
                     case "y+": t.RodarEmEixo(t.u, config.anguloA); break;   // vira à direita
                     case "y-": t.RodarEmEixo(t.u, -config.anguloA); break;  // vira à esquerda
                     case "x+": t.RodarEmEixo(t.l, -config.anguloA); break;  // inclina para baixo
@@ -139,6 +144,8 @@ namespace SistemaPlanetario.Fase2
                     {
                         GameObject go = CriarObjeto($"Nv_{n++}", referencial, t.posicao, passo);
                         go.AddComponent<Nuvem>().Configurar(Mathf.Max(4f, config.deslocamentoC * 10f));
+                        // Nuvem não tem órbita; limpa a referência para o [_ seguinte ficar fixo em F_a
+                        ultimoOrbital = null;
                         break;
                     }
 
@@ -146,6 +153,7 @@ namespace SistemaPlanetario.Fase2
                     case "Ea":
                     {
                         GameObject go = CriarObjeto($"{s.id}_{n++}", referencial, t.posicao, passo);
+                        go.transform.localRotation = Quaternion.LookRotation(t.h, t.u);
                         if (s.id == "Eb") go.AddComponent<ProtoEstrela>().Configurar(config.raioEstrela);
                         else go.AddComponent<Estrela>().Configurar(config.raioEstrela);
 
@@ -155,6 +163,9 @@ namespace SistemaPlanetario.Fase2
                         info.raio = config.raioEstrela;
                         info.linhagem = s.linhagem;
                         passo.corposComMassa.Add(info);
+
+                        // Estrelas em F_a não orbitam; o [_ seguinte fica fixo em relação à estrela
+                        ultimoOrbital = null;
                         break;
                     }
 
@@ -176,10 +187,11 @@ namespace SistemaPlanetario.Fase2
                         }
                         else
                         {
-                            var anel = go.AddComponent<Anel>();
-                            anel.largura = largura * 0.5f;
-                            anel.Configurar(Mathf.Max(0.01f, raioInterior + largura * 0.5f));
+                            go.AddComponent<Anel>().Configurar(raioInterior, raioInterior + largura);
                         }
+
+                        // Anéis não têm órbita; o [_ seguinte fica fixo em relação a F_a
+                        ultimoOrbital = null;
                         break;
                     }
 
@@ -200,18 +212,39 @@ namespace SistemaPlanetario.Fase2
                         GameObject corpo = new GameObject($"{s.id}_{n++}");
                         corpo.transform.SetParent(pivot.transform, false);
                         corpo.transform.localPosition = t.posicao;
+                        // Alinha os eixos locais (z, x, y) com (h, -l, u) para os polos coincidirem com u
+                        Quaternion orientacaoInicial = Quaternion.LookRotation(t.h, t.u);
+                        corpo.transform.localRotation = orientacaoInicial;
                         passo.objetosCriados.Add(corpo);
 
-                        // O visual fica num filho, para a rotação própria não mexer na posição
+                        // O visual fica num filho, para a rotação própria não mexer na posição.
+                        // Desativa rotacaoAutomatica em todos os visuais para que apenas AnimadorOrbitalFase2 controle α.
                         GameObject visual = new GameObject("Visual");
                         visual.transform.SetParent(corpo.transform, false);
 
-                        if (s.id == "Pc") visual.AddComponent<Planetesimal>().Configurar(raio);
-                        else if (s.id == "Pb") visual.AddComponent<ProtoPlaneta>().Configurar(raio);
-                        else if (s.id == "Pa") visual.AddComponent<SistemaPlanetario.Visuais.Planeta>().Configurar(raio);
+                        if (s.id == "Pc")
+                        {
+                            var vis = visual.AddComponent<Planetesimal>();
+                            vis.rotacaoAutomatica = false;
+                            vis.Configurar(raio);
+                        }
+                        else if (s.id == "Pb")
+                        {
+                            var vis = visual.AddComponent<ProtoPlaneta>();
+                            vis.rotacaoAutomatica = false;
+                            vis.Configurar(raio);
+                        }
+                        else if (s.id == "Pa")
+                        {
+                            var vis = visual.AddComponent<SistemaPlanetario.Visuais.Planeta>();
+                            vis.rotacaoAutomatica = false;
+                            vis.Configurar(raio);
+                        }
                         else
                         {
-                            visual.AddComponent<Lua>().Configurar(raio, 0f, 0);
+                            var vis = visual.AddComponent<Lua>();
+                            vis.rotacaoAutomatica = false;
+                            vis.Configurar(raio, 0f, 0);
                             // A Lua da fase 1 traz a sua própria órbita; aqui quem anima é o AnimadorOrbitalFase2
                             var orbitaAntiga = visual.GetComponent<Orbita>();
                             if (orbitaAntiga != null) DestroyImmediate(orbitaAntiga);
@@ -226,6 +259,7 @@ namespace SistemaPlanetario.Fase2
                         info.velocidadeOrbitaRadPorSeg = s.beta;
                         info.linhagem = s.linhagem;
                         info.eixoRotacaoLocal = t.u.normalized;
+                        info.orientacaoInicialLocal = orientacaoInicial;
                         info.pivotOrbita = pivot.transform;
 
                         passo.corposComMassa.Add(info);

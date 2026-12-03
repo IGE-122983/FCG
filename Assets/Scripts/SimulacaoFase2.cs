@@ -12,6 +12,8 @@ namespace SistemaPlanetario.Fase2
     {
         [Header("Ficheiro e Sementes")]
         [SerializeField] private TextAsset ficheiroConfiguracao;
+        [Tooltip("Lista de ficheiros de configuração para selecionar via Dropdown (SelecionarConfiguracao).")]
+        [SerializeField] private TextAsset[] ficheirosDisponiveis;
         [SerializeField] private int sementeDerivacao = 2026;
         [SerializeField] private int sementeOrbita = 12345;
         [SerializeField] private bool faseInicialAleatoria = true;
@@ -36,6 +38,7 @@ namespace SistemaPlanetario.Fase2
         [SerializeField] private TMP_Text sementeOrbitaText;
         [SerializeField] private Button nextButton;
         [SerializeField] private Button previousButton;
+        [SerializeField] private Button playButton;
 
         [Header("UI das sementes e da fase (opcional)")]
         [SerializeField] private TMP_InputField sementeDerivacaoInput;
@@ -85,8 +88,9 @@ namespace SistemaPlanetario.Fase2
 
         private void OnDisable()
         {
+            PararReproducaoAutomatica();
             if (velocidadeSlider != null) velocidadeSlider.onValueChanged.RemoveListener(OnSliderVelocidade);
-             if (sementeDerivacaoInput != null) sementeDerivacaoInput.onEndEdit.RemoveListener(DefinirSementeDerivacaoTexto);
+            if (sementeDerivacaoInput != null) sementeDerivacaoInput.onEndEdit.RemoveListener(DefinirSementeDerivacaoTexto);
             if (sementeOrbitaInput != null) sementeOrbitaInput.onEndEdit.RemoveListener(DefinirSementeOrbitaTexto);
             if (faseAleatoriaToggle != null) faseAleatoriaToggle.onValueChanged.RemoveListener(DefinirFaseAleatoria);
         }
@@ -183,10 +187,55 @@ namespace SistemaPlanetario.Fase2
         }
 
         // ---------------------------------------------------------------
+        //  Seleção de ficheiro de configuração em runtime (Dropdown)
+        // ---------------------------------------------------------------
+        public void SelecionarConfiguracao(int indice)
+        {
+            if (ficheirosDisponiveis == null || indice < 0 || indice >= ficheirosDisponiveis.Length)
+                return;
+
+            TextAsset escolhido = ficheirosDisponiveis[indice];
+            if (escolhido == null)
+                return;
+
+            PararReproducaoAutomatica();
+            ficheiroConfiguracao = escolhido;
+
+            if (!motor.Inicializar(ficheiroConfiguracao, sementeDerivacao, out string erro))
+            {
+                Debug.LogError($"[Fase 2] {erro}");
+                return;
+            }
+
+            ConfigurarNaveEAnimador();
+            animador.Esquecer();
+            interpretador.LimparCena();
+            passoAtualCena = null;
+            ReconstruirPassoAtual();
+
+            if (naveEspacial != null)
+                naveEspacial.ReiniciarEstado();
+
+            AtualizarUI();
+        }
+
+        // ---------------------------------------------------------------
         //  Passos
         // ---------------------------------------------------------------
+        private void PararReproducaoAutomatica()
+        {
+            if (playCoroutine != null)
+            {
+                StopCoroutine(playCoroutine);
+                playCoroutine = null;
+            }
+            isPlaying = false;
+        }
+
         public void NextStep()
         {
+            // Se o utilizador avançar manualmente, interrompe a reprodução automática
+            PararReproducaoAutomatica();
             AvancarInterno();
         }
 
@@ -205,8 +254,13 @@ namespace SistemaPlanetario.Fase2
 
         public void PreviousStep()
         {
+            // Se o utilizador recuar manualmente, interrompe a reprodução automática
+            PararReproducaoAutomatica();
             if (!motor.RecuarPasso())
+            {
+                AtualizarUI();
                 return;
+            }
 
             ReconstruirPassoAtual();
             AtualizarUI();
@@ -216,27 +270,28 @@ namespace SistemaPlanetario.Fase2
         {
             if (isPlaying)
             {
-                if (playCoroutine != null)
-                    StopCoroutine(playCoroutine);
-
-                playCoroutine = null;
-                isPlaying = false;
+                PararReproducaoAutomatica();
+                AtualizarUI();
+                return;
             }
-            else
+
+            if (motor.Terminou)
             {
-                if (motor.Terminou)
-                    return;
-
-                isPlaying = true;
-                playCoroutine = StartCoroutine(PlayEvolution());
+                PararReproducaoAutomatica();
+                AtualizarUI();
+                return;
             }
+
+            isPlaying = true;
+            playCoroutine = StartCoroutine(PlayEvolution());
+            AtualizarUI();
         }
 
         private IEnumerator PlayEvolution()
         {
             while (!motor.Terminou)
             {
-                if (!AvancarInterno())
+                if (!AvancarInterno() || motor.Terminou)
                     break;
 
                 yield return new WaitForSeconds(Mathf.Max(0.05f, playInterval));
@@ -249,12 +304,7 @@ namespace SistemaPlanetario.Fase2
 
         public void ResetSystem()
         {
-            if (isPlaying && playCoroutine != null)
-            {
-                StopCoroutine(playCoroutine);
-                playCoroutine = null;
-                isPlaying = false;
-            }
+            PararReproducaoAutomatica();
 
             if (motor.Config == null)
             {
@@ -337,6 +387,9 @@ namespace SistemaPlanetario.Fase2
 
             if (previousButton != null)
                 previousButton.interactable = motor.PassoAtual > 0;
+
+            if (playButton != null)
+                playButton.interactable = !motor.Terminou || isPlaying;
 
             AtualizarTextoVelocidade();
         }

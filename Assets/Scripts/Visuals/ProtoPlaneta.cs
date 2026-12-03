@@ -28,6 +28,10 @@ namespace SistemaPlanetario.Visuais
         [Tooltip("Intensidade do brilho das fendas de lava.")]
         public float intensidadeLava = 1.5f;
 
+        [Header("Animação")]
+        [Tooltip("Na Fase 1 roda sozinho; na Fase 2 fica a false porque o AnimadorOrbitalFase2 controla α em torno de u.")]
+        public bool rotacaoAutomatica = true;
+
         private const float RaioReferencia = 1.5f;
 
         private Transform superficie;
@@ -65,7 +69,7 @@ namespace SistemaPlanetario.Visuais
 
         private void Update()
         {
-            if (construido) superficie.Rotate(0f, 14f * Time.deltaTime, 0f, Space.Self);
+            if (construido && rotacaoAutomatica) superficie.Rotate(0f, 14f * Time.deltaTime, 0f, Space.Self);
         }
     }
 }

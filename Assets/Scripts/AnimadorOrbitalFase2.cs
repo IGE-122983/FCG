@@ -79,13 +79,14 @@ namespace SistemaPlanetario.Fase2
 
         private void Aplicar(InterpretadorFase2.CorpoEstelarInfo c)
         {
-            // Órbita em torno do eixo y do referencial
+            // Órbita em torno do eixo y do sistema de referência
             Quaternion orbita = Quaternion.AngleAxis(anguloOrbita[c.linhagem] * Mathf.Rad2Deg, Vector3.up);
             c.pivotOrbita.localRotation = orbita;
 
-            // Rotação própria 
+            // Rotação própria (alfa) em torno do vetor u da tartaruga, preservando a orientação inicial
+            // (LookRotation(h, u) alinha os polos +Y da esfera com u) e anulando a rotação herdada do pivotOrbita
             Quaternion rotacao = Quaternion.AngleAxis(anguloRotacao[c.linhagem] * Mathf.Rad2Deg, c.eixoRotacaoLocal);
-            c.transform.localRotation = Quaternion.Inverse(orbita) * rotacao;
+            c.transform.localRotation = Quaternion.Inverse(orbita) * rotacao * c.orientacaoInicialLocal;
         }
     }
 }

@@ -29,6 +29,10 @@ namespace SistemaPlanetario.Visuais
         [Tooltip("0 = 1.ª lua do corpo, 1 = 2.ª, ...")]
         public int indice = 0;
 
+        [Header("Animação")]
+        [Tooltip("Na Fase 1 roda sozinho; na Fase 2 fica a false porque o AnimadorOrbitalFase2 controla α em torno de u.")]
+        public bool rotacaoAutomatica = true;
+
         private Transform superficie;
         private bool construida = false;
 
@@ -69,7 +73,7 @@ namespace SistemaPlanetario.Visuais
 
         private void Update()
         {
-            if (construida) superficie.Rotate(0f, 30f * Time.deltaTime, 0f, Space.Self);
+            if (construida && rotacaoAutomatica) superficie.Rotate(0f, 30f * Time.deltaTime, 0f, Space.Self);
         }
     }
 }
