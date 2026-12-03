@@ -58,22 +58,28 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="Assets\Scripts\Visuals\Estrela.cs" />
+    <Compile Include="Assets\Scripts\AnimadorOrbitalFase2.cs" />
     <Compile Include="Assets\Scripts\Visuals\Orbita.cs" />
     <Compile Include="Assets\Scripts\SliderValueDisplay.cs" />
+    <Compile Include="Assets\Scripts\SimulacaoFase2.cs" />
     <Compile Include="Assets\Scripts\Visuals\Nuvem.cs" />
     <Compile Include="Assets\Scripts\Visuals\Anel.cs" />
     <Compile Include="Assets\Scripts\Visuals\Disco.cs" />
     <Compile Include="Assets\Scripts\Visuals\Texturas.cs" />
     <Compile Include="Assets\Scripts\Visuals\Lua.cs" />
     <Compile Include="Assets\TutorialInfo\Readme.cs" />
+    <Compile Include="Assets\Scripts\LSystemEstocastico.cs" />
     <Compile Include="Assets\Scripts\Visuals\Planetesimal.cs" />
     <Compile Include="Assets\Stagit\SkyboxEarthPlanets\script\skyboxspace_demo_v1.cs" />
+    <Compile Include="Assets\Scripts\InterpretadorFase2.cs" />
     <Compile Include="Assets\Scripts\RadialLayout.cs" />
     <Compile Include="Assets\Scripts\SimulacaoUI.cs" />
     <Compile Include="Assets\Scripts\Visuals\ProtoEstrela.cs" />
     <Compile Include="Assets\Scripts\Interpretador.cs" />
     <Compile Include="Assets\Stagit\SkyboxEarthPlanets\script\skyboxspace_mouselook_v1.cs" />
+    <Compile Include="Assets\Scripts\NaveEspacialFase2.cs" />
     <Compile Include="Assets\Scripts\Visuals\Transicionavel.cs" />
+    <Compile Include="Assets\Scripts\ConfiguracaoFase2.cs" />
     <Compile Include="Assets\Scripts\LSystem.cs" />
     <Compile Include="Assets\Scripts\Transicoes.cs" />
     <Compile Include="Assets\Scripts\Visuals\ProtoPlaneta.cs" />
@@ -96,9 +102,11 @@
     <None Include="Assets\TextMesh Pro\Shaders\TMP_SDF SpaceWarp.shader" />
     <None Include="Assets\GalaxyBox1\instructions.txt" />
     <None Include="Assets\TextMesh Pro\Shaders\SDFFunctions.hlsl" />
+    <None Include="Assets\Resources\2ConfigFase2.txt" />
     <None Include="Assets\TextMesh Pro\Shaders\TMP_SDF-Surface.shader" />
     <None Include="Assets\TextMesh Pro\Shaders\TMP_Bitmap-Custom-Atlas.shader" />
     <None Include="Assets\TextMesh Pro\Shaders\TMP_SDF.shader" />
+    <None Include="Assets\Resources\1ConfigFase2.txt" />
     <None Include="Assets\TextMesh Pro\Shaders\TMP_SDF-Mobile SSD.shader" />
     <None Include="Assets\TextMesh Pro\Resources\LineBreaking Leading Characters.txt" />
     <None Include="Assets\TextMesh Pro\Shaders\TMPro_Properties.cginc" />
