@@ -55,34 +55,9 @@ namespace SistemaPlanetario.Visuais
         private Vector3[] escalaRocha;
         private bool construido = false;
 
-        // Modo Fase 2 (R1): restringe as rochas estritamente a [raioInteriorExato, raioExteriorExato]
-        private bool usarIntervaloExato = false;
-        private float raioInteriorExato;
-        private float raioExteriorExato;
-
-        /// <summary>Configuração usada na Fase 1 (distribuição gaussiana centrada em raio).</summary>
         public void Configurar(float raio)
         {
-            usarIntervaloExato = false;
             raioOrbita = raio;
-            Construir();
-        }
-
-        /// <summary>
-        /// Configuração usada na Fase 2 (R1): restringe todas as rochas ao intervalo
-        /// [||t||, ||t|| + d_r] e escala o tamanho das rochas proporcionalmente à largura radial d_r.
-        /// </summary>
-        public void Configurar(float raioInterior, float raioExterior)
-        {
-            usarIntervaloExato = true;
-            raioInteriorExato = Mathf.Max(0f, Mathf.Min(raioInterior, raioExterior));
-            raioExteriorExato = Mathf.Max(raioInteriorExato, raioExterior);
-
-            float dr = Mathf.Max(0.0001f, raioExteriorExato - raioInteriorExato);
-            raioOrbita = 0.5f * (raioInteriorExato + raioExteriorExato);
-            largura = 0.5f * dr;
-            tamanhoRocha = Mathf.Clamp(dr * 0.15f, 0.002f, 0.12f);
-            espessura = Mathf.Min(espessura, dr * 0.15f);
             Construir();
         }
 
@@ -109,27 +84,13 @@ namespace SistemaPlanetario.Visuais
             for (int i = 0; i < numeroRochas; i++)
             {
                 anguloRocha[i] = Random.Range(0f, 2f * Mathf.PI);
-
-                float rr;
-                if (usarIntervaloExato)
-                {
-                    // Distribuição uniforme na área da coroa circular [raioInteriorExato, raioExteriorExato]
-                    float ri2 = raioInteriorExato * raioInteriorExato;
-                    float re2 = raioExteriorExato * raioExteriorExato;
-                    rr = Mathf.Sqrt(ri2 + Random.value * (re2 - ri2));
-                    desvioRocha[i] = rr - raioOrbita;
-                }
-                else
-                {
-                    desvioRocha[i] = VisualUtils.Gauss() * largura;
-                    rr = raioOrbita + desvioRocha[i];
-                }
-
+                desvioRocha[i] = VisualUtils.Gauss() * largura;
                 alturaRocha[i] = VisualUtils.Gauss() * espessura;
                 rotacaoRocha[i] = Random.rotation;
                 escalaRocha[i] = Vector3.one * Random.Range(0.4f, 1.6f);   // rochas de tamanhos variados
 
                 float a = anguloRocha[i];
+                float rr = raioOrbita + desvioRocha[i];
                 Vector3 pos = new Vector3(rr * Mathf.Cos(a), alturaRocha[i], rr * Mathf.Sin(a));
                 locais[i] = Matrix4x4.TRS(pos, rotacaoRocha[i], escalaRocha[i]);
             }
