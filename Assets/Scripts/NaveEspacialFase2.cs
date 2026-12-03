@@ -21,10 +21,12 @@ namespace SistemaPlanetario.Fase2
 
         [Header("Controlo de Propulsão e Rotação")]
         [Tooltip("Força dos motores principais (N).")]
-        [SerializeField] private float forcaPropulsao = 3f;
+        [SerializeField] private float forcaPropulsao = 1.5f;
         [Tooltip("Força dos propulsores de subir/descer (N).")]
-        [SerializeField] private float forcaLateralVertical = 1.8f;
+        [SerializeField] private float forcaLateralVertical = 1.2f;
         [SerializeField] private float velocidadeRotacaoDeg = 90f;
+        [Tooltip("Velocidade máxima permitida (0 = sem limite).")]
+        [SerializeField] private float velocidadeMaxima = 12f;
 
         [Header("Estado Inicial")]
         [SerializeField] private Vector3 posicaoInicial = new Vector3(0f, 3f, -12f);
@@ -35,6 +37,21 @@ namespace SistemaPlanetario.Fase2
         [Tooltip("Comprimento da seta da gravidade por cada m/s² de aceleração.")]
         [SerializeField] private float escalaSetaGravidade = 15f;
         [SerializeField] private float duracaoRasto = 8f;
+
+        public enum ModoColisao
+        {
+            Nenhum,
+            BloquearEDeslizar,
+            Ressaltar
+        }
+
+        [Header("Colisão com Corpos Celestes")]
+        [SerializeField] private ModoColisao modoColisao = ModoColisao.BloquearEDeslizar;
+        [SerializeField] private float margemRaio = 0.05f;
+        [Range(0f, 1f)]
+        [SerializeField] private float restituicaoRessalto = 0.35f;
+        [SerializeField] private float impulsoContornoOutrosCorpos = 0.8f;
+        [SerializeField] private float duracaoAvisoMorte = 2.5f;
 
         [Header("Câmara de perseguição (tecla V)")]
         [SerializeField] private float distanciaCamara = 2.2f;
@@ -47,6 +64,9 @@ namespace SistemaPlanetario.Fase2
         private Vector3 aceleracaoGravidadeAtual;
         private InterpretadorFase2.CorpoEstelarInfo corpoMaisForte;
         private readonly List<InterpretadorFase2.CorpoEstelarInfo> corposAtratores = new List<InterpretadorFase2.CorpoEstelarInfo>();
+
+        private string mensagemEventoHud;
+        private float temporizadorAvisoHud;
 
         // Visual
         private Transform visual;
@@ -91,6 +111,12 @@ namespace SistemaPlanetario.Fase2
             if (rasto != null) rasto.Clear();
         }
 
+        public void TravarMovimento()
+        {
+            velocidade = Vector3.zero;
+            aceleracaoGravidadeAtual = Vector3.zero;
+        }
+
         private void Start()
         {
             // Esconde visuais antigos (a cápsula provisória) e constrói o Interceptor
@@ -123,7 +149,74 @@ namespace SistemaPlanetario.Fase2
 
             // Euler semi-implícito; sem atrito (no espaço não há)
             velocidade += aceleracao * dt;
+            if (velocidadeMaxima > 0f && velocidade.magnitude > velocidadeMaxima)
+                velocidade = velocidade.normalized * velocidadeMaxima;
+
             transform.position += velocidade * dt;
+
+            if (modoColisao != ModoColisao.Nenhum)
+                ResolverColisoes();
+        }
+
+        private static bool EhEstrela(InterpretadorFase2.CorpoEstelarInfo corpo)
+        {
+            if (corpo == null || string.IsNullOrEmpty(corpo.simbolo)) return false;
+            return corpo.simbolo == "Ea" || corpo.simbolo == "Eb";
+        }
+
+        private void ResolverColisoes()
+        {
+            foreach (var corpo in corposAtratores)
+            {
+                if (corpo == null || corpo.massa <= 0f) continue;
+
+                Vector3 centro = corpo.transform.position;
+                float raioLimite = Mathf.Max(0.01f, corpo.raio) + Mathf.Max(0f, margemRaio);
+
+                Vector3 delta = transform.position - centro;
+                float dist = delta.magnitude;
+
+                if (dist < raioLimite)
+                {
+                    if (EhEstrela(corpo))
+                    {
+                        mensagemEventoHud = $"Destruída por {NomeCorpo(corpo.simbolo)}!";
+                        temporizadorAvisoHud = duracaoAvisoMorte;
+                        ReiniciarEstado();
+                        return;
+                    }
+
+                    Vector3 normal = dist > 0.0001f ? (delta / dist) : Vector3.up;
+
+                    // Mantém a nave fora da superfície do corpo
+                    transform.position = centro + normal * raioLimite;
+
+                    float velParaDentro = Vector3.Dot(velocidade, normal);
+                    if (velParaDentro < 0f)
+                    {
+                        if (modoColisao == ModoColisao.Ressaltar)
+                        {
+                            velocidade -= normal * ((1f + restituicaoRessalto) * velParaDentro);
+                        }
+                        else
+                        {
+                            // Remove a velocidade que entra e mantém/ajuda o deslize tangencial à volta do corpo
+                            velocidade -= normal * velParaDentro;
+
+                            Vector3 tangente = velocidade - normal * Vector3.Dot(velocidade, normal);
+                            if (tangente.sqrMagnitude < 0.04f)
+                            {
+                                Vector3 dirTangente = Vector3.Cross(normal, Vector3.up);
+                                if (dirTangente.sqrMagnitude < 0.001f)
+                                    dirTangente = Vector3.Cross(normal, Vector3.right);
+                                dirTangente.Normalize();
+
+                                velocidade += dirTangente * impulsoContornoOutrosCorpos;
+                            }
+                        }
+                    }
+                }
+            }
         }
 
         private Vector3 CalcularForcaGravitacionalTotal()
@@ -138,7 +231,8 @@ namespace SistemaPlanetario.Fase2
                 if (corpo == null || corpo.massa <= 0f) continue;
 
                 Vector3 direcao = corpo.transform.position - posNave;
-                float minDist = Mathf.Max(distanciaMinima, corpo.raio);
+                float raioSeguranca = Mathf.Max(0.01f, corpo.raio) + Mathf.Max(0f, margemRaio);
+                float minDist = Mathf.Max(distanciaMinima, raioSeguranca);
                 float distSqr = Mathf.Max(direcao.sqrMagnitude, minDist * minDist);
 
                 // F = G * (m_nave * m_corpo) / r^2
@@ -194,6 +288,7 @@ namespace SistemaPlanetario.Fase2
 
             if (TeclaCarregada("v")) AlternarCamara();
             if (TeclaCarregada("n")) ReiniciarEstado();
+            if (TeclaCarregada("x")) TravarMovimento();
 
             AtualizarEfeitos();
         }
@@ -216,6 +311,16 @@ namespace SistemaPlanetario.Fase2
 
         private void AtualizarEfeitos()
         {
+            if (temporizadorAvisoHud > 0f)
+            {
+                temporizadorAvisoHud -= Time.deltaTime;
+                if (temporizadorAvisoHud <= 0f)
+                {
+                    temporizadorAvisoHud = 0f;
+                    mensagemEventoHud = null;
+                }
+            }
+
             // Chama dos motores: pequena em repouso, grande com W
             foreach (var ps in motores)
             {
@@ -245,7 +350,10 @@ namespace SistemaPlanetario.Fase2
         private string TextoHud()
         {
             string corpo = corpoMaisForte == null ? "—" : NomeCorpo(corpoMaisForte.simbolo);
-            return $"Velocidade  {velocidade.magnitude:0.00} m/s\n|g|  {aceleracaoGravidadeAtual.magnitude:0.000} m/s²\nAtração maior  {corpo}\nMassa  {massaNave:0.##} kg";
+            string baseTexto = $"Velocidade  {velocidade.magnitude:0.00} m/s\n|g|  {aceleracaoGravidadeAtual.magnitude:0.000} m/s²\nAtração maior  {corpo}\nMassa  {massaNave:0.##} kg";
+            if (!string.IsNullOrEmpty(mensagemEventoHud))
+                baseTexto += $"\n{mensagemEventoHud}";
+            return baseTexto;
         }
 
         private static string NomeCorpo(string s)
@@ -267,7 +375,7 @@ namespace SistemaPlanetario.Fase2
         {
             if (hudText != null) return;
             if (estiloHud == null) estiloHud = new GUIStyle(GUI.skin.box) { alignment = TextAnchor.UpperLeft, fontSize = 12, padding = new RectOffset(12, 12, 8, 8) };
-            float w = 230f, h = 92f;
+            float w = 230f, h = string.IsNullOrEmpty(mensagemEventoHud) ? 92f : 110f;
             GUI.Box(new Rect(Screen.width - w - 16f, Screen.height - h - 16f, w, h),
                 TextoHud() + (perseguir ? "\n[V] câmara: perseguição" : "\n[V] câmara: livre"), estiloHud);
         }
@@ -467,6 +575,7 @@ namespace SistemaPlanetario.Fase2
                 case "c": return kb.cKey;
                 case "v": return kb.vKey;
                 case "n": return kb.nKey;
+                case "x": return kb.xKey;
                 case "space": return kb.spaceKey;
                 case "up": return kb.upArrowKey;
                 case "down": return kb.downArrowKey;
