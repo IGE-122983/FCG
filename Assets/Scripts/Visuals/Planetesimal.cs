@@ -29,10 +29,6 @@ namespace SistemaPlanetario.Visuais
         [Tooltip("Número de grãos de poeira à volta.")]
         public int particulasPoeira = 500;
 
-        [Header("Animação")]
-        [Tooltip("Na Fase 1 roda sozinho; na Fase 2 fica a false porque o AnimadorOrbitalFase2 controla α em torno de u.")]
-        public bool rotacaoAutomatica = true;
-
         private const float RaioReferencia = 0.8f;
         private static readonly string[] CoresPoeira = { "#cfc2a8", "#a99a80", "#e8dcc2" };
 
@@ -81,7 +77,7 @@ namespace SistemaPlanetario.Visuais
 
         private void Update()
         {
-            if (!construido || !rotacaoAutomatica) return;
+            if (!construido) return;
             float dt = Time.deltaTime;
             rocha.Rotate(6f * dt, 23f * dt, 0f, Space.Self);   // cambalhota lenta
             poeira.Rotate(0f, -14f * dt, 0f, Space.Self);      // poeira no sentido contrário
