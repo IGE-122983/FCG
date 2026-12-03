@@ -187,7 +187,12 @@ namespace SistemaPlanetario.Fase2
                         }
                         else
                         {
-                            go.AddComponent<Anel>().Configurar(raioInterior, raioInterior + largura);
+                            var anel = go.AddComponent<Anel>();
+                            // Anel.cs original usa distribuição Gaussiana (±3σ ≈ 99.7% dentro do intervalo [||t||, ||t|| + dr])
+                            anel.largura = largura / 6f;
+                            anel.tamanhoRocha = Mathf.Clamp(largura * 0.15f, 0.002f, 0.12f);
+                            anel.espessura = Mathf.Min(anel.espessura, largura * 0.15f);
+                            anel.Configurar(Mathf.Max(0.01f, raioInterior + largura * 0.5f));
                         }
 
                         // Anéis não têm órbita; o [_ seguinte fica fixo em relação a F_a
@@ -218,33 +223,35 @@ namespace SistemaPlanetario.Fase2
                         passo.objetosCriados.Add(corpo);
 
                         // O visual fica num filho, para a rotação própria não mexer na posição.
-                        // Desativa rotacaoAutomatica em todos os visuais para que apenas AnimadorOrbitalFase2 controle α.
+                        // Configurar(...) constrói os filhos visuais sincronamente e enabled = false
+                        // impede o Update() hardcoded da Fase 1 de rodar a esfera, deixando apenas
+                        // AnimadorOrbitalFase2 controlar α em torno de u (sem alterar Assets/Scripts/Visuals/).
                         GameObject visual = new GameObject("Visual");
                         visual.transform.SetParent(corpo.transform, false);
 
                         if (s.id == "Pc")
                         {
                             var vis = visual.AddComponent<Planetesimal>();
-                            vis.rotacaoAutomatica = false;
                             vis.Configurar(raio);
+                            vis.enabled = false;
                         }
                         else if (s.id == "Pb")
                         {
                             var vis = visual.AddComponent<ProtoPlaneta>();
-                            vis.rotacaoAutomatica = false;
                             vis.Configurar(raio);
+                            vis.enabled = false;
                         }
                         else if (s.id == "Pa")
                         {
                             var vis = visual.AddComponent<SistemaPlanetario.Visuais.Planeta>();
-                            vis.rotacaoAutomatica = false;
                             vis.Configurar(raio);
+                            vis.enabled = false;
                         }
                         else
                         {
                             var vis = visual.AddComponent<Lua>();
-                            vis.rotacaoAutomatica = false;
                             vis.Configurar(raio, 0f, 0);
+                            vis.enabled = false;
                             // A Lua da fase 1 traz a sua própria órbita; aqui quem anima é o AnimadorOrbitalFase2
                             var orbitaAntiga = visual.GetComponent<Orbita>();
                             if (orbitaAntiga != null) DestroyImmediate(orbitaAntiga);
