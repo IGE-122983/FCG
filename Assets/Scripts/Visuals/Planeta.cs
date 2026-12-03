@@ -32,10 +32,6 @@ namespace SistemaPlanetario.Visuais
         [Tooltip("Cor da atmosfera na borda.")]
         public Color corAtmosfera = new Color(0.35f, 0.63f, 1f, 1f);
 
-        [Header("Animação")]
-        [Tooltip("Na Fase 1 roda sozinho; na Fase 2 fica a false porque o AnimadorOrbitalFase2 controla α em torno de u.")]
-        public bool rotacaoAutomatica = true;
-
         private const float RaioReferencia = 1.8f;
 
         private Transform superficie, nuvens;
@@ -93,7 +89,7 @@ namespace SistemaPlanetario.Visuais
 
         private void Update()
         {
-            if (!construido || !rotacaoAutomatica) return;
+            if (!construido) return;
             float dt = Time.deltaTime;
             superficie.Rotate(0f, 9f * dt, 0f, Space.Self);
             nuvens.Rotate(0f, 11.5f * dt, 0f, Space.Self);
