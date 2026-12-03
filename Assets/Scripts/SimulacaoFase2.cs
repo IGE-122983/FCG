@@ -22,7 +22,7 @@ namespace SistemaPlanetario.Fase2
         [SerializeField] private float velocidadeAnimacao = 1f;
         [Tooltip("Slider em escala logarítmica: 0 = x1, 4 = x10000.")]
         [SerializeField] private Slider velocidadeSlider;
-        [SerializeField] private Slider intervaloSlider;
+        
 
         [Header("Nave Espacial (Opcional)")]
         [SerializeField] private NaveEspacialFase2 naveEspacial;
@@ -41,8 +41,7 @@ namespace SistemaPlanetario.Fase2
         [SerializeField] private TMP_InputField sementeDerivacaoInput;
         [SerializeField] private TMP_InputField sementeOrbitaInput;
         [SerializeField] private Toggle faseAleatoriaToggle;
-        [Tooltip("Se algum controlo acima não estiver ligado, mostra um painel simples no canto para o substituir.")]
-        [SerializeField] private bool painelDeRecurso = true;
+
 
         private readonly LSystemEstocastico motor = new LSystemEstocastico();
         private InterpretadorFase2 interpretador;
@@ -78,12 +77,7 @@ namespace SistemaPlanetario.Fase2
                 velocidadeSlider.onValueChanged.AddListener(OnSliderVelocidade);
             }
 
-            if (intervaloSlider != null)
-            {
-                intervaloSlider.SetValueWithoutNotify(playInterval);
-                intervaloSlider.onValueChanged.AddListener(DefinirIntervalo);
-            }
-
+           
             if (sementeDerivacaoInput != null) sementeDerivacaoInput.onEndEdit.AddListener(DefinirSementeDerivacaoTexto);
             if (sementeOrbitaInput != null) sementeOrbitaInput.onEndEdit.AddListener(DefinirSementeOrbitaTexto);
             if (faseAleatoriaToggle != null) faseAleatoriaToggle.onValueChanged.AddListener(DefinirFaseAleatoria);
@@ -92,8 +86,7 @@ namespace SistemaPlanetario.Fase2
         private void OnDisable()
         {
             if (velocidadeSlider != null) velocidadeSlider.onValueChanged.RemoveListener(OnSliderVelocidade);
-            if (intervaloSlider != null) intervaloSlider.onValueChanged.RemoveListener(DefinirIntervalo);
-            if (sementeDerivacaoInput != null) sementeDerivacaoInput.onEndEdit.RemoveListener(DefinirSementeDerivacaoTexto);
+             if (sementeDerivacaoInput != null) sementeDerivacaoInput.onEndEdit.RemoveListener(DefinirSementeDerivacaoTexto);
             if (sementeOrbitaInput != null) sementeOrbitaInput.onEndEdit.RemoveListener(DefinirSementeOrbitaTexto);
             if (faseAleatoriaToggle != null) faseAleatoriaToggle.onValueChanged.RemoveListener(DefinirFaseAleatoria);
         }
@@ -360,61 +353,6 @@ namespace SistemaPlanetario.Fase2
                 velocidadeText.text = $"Velocidade: {TextoVelocidade()}";
         }
 
-        // ---------------------------------------------------------------
-        //  Painel de recurso (só aparece para os controlos que não estão ligados na cena)
-        // ---------------------------------------------------------------
-        private string textoSemD, textoSemO;
-        private GUIStyle estiloCaixa, estiloTexto;
-
-        private void OnGUI()
-        {
-            if (!painelDeRecurso) return;
-
-            bool faltaSementes = sementeDerivacaoInput == null || sementeOrbitaInput == null;
-            bool faltaFase = faseAleatoriaToggle == null;
-            bool faltaVelocidade = velocidadeSlider == null;
-            if (!faltaSementes && !faltaFase && !faltaVelocidade) return;
-
-            if (estiloCaixa == null)
-            {
-                estiloCaixa = new GUIStyle(GUI.skin.box) { padding = new RectOffset(12, 12, 10, 10) };
-                estiloTexto = new GUIStyle(GUI.skin.label) { fontSize = 12 };
-                textoSemD = sementeDerivacao.ToString();
-                textoSemO = sementeOrbita.ToString();
-            }
-
-            float w = 240f, x = Screen.width - w - 16f, y = 16f;
-            GUILayout.BeginArea(new Rect(x, y, w, 230f), estiloCaixa);
-
-            if (faltaSementes)
-            {
-                GUILayout.Label("Semente da derivação", estiloTexto);
-                GUILayout.BeginHorizontal();
-                textoSemD = GUILayout.TextField(textoSemD);
-                if (GUILayout.Button("OK", GUILayout.Width(40))) DefinirSementeDerivacaoTexto(textoSemD);
-                GUILayout.EndHorizontal();
-
-                GUILayout.Label("Semente da órbita", estiloTexto);
-                GUILayout.BeginHorizontal();
-                textoSemO = GUILayout.TextField(textoSemO);
-                if (GUILayout.Button("OK", GUILayout.Width(40))) DefinirSementeOrbitaTexto(textoSemO);
-                GUILayout.EndHorizontal();
-            }
-
-            if (faltaFase)
-            {
-                bool novo = GUILayout.Toggle(faseInicialAleatoria, faseInicialAleatoria ? " Fase inicial: aleatória" : " Fase inicial: zero");
-                if (novo != faseInicialAleatoria) DefinirFaseAleatoria(novo);
-            }
-
-            if (faltaVelocidade)
-            {
-                GUILayout.Label($"Velocidade: {TextoVelocidade()}", estiloTexto);
-                float v = GUILayout.HorizontalSlider(Mathf.Log10(velocidadeAnimacao), 0f, 4f);
-                if (!Mathf.Approximately(v, Mathf.Log10(velocidadeAnimacao))) AplicarVelocidade(Mathf.Pow(10f, v));
-            }
-
-            GUILayout.EndArea();
-        }
+       
     }
 }
