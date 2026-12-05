@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using System.Globalization;
 using TMPro;
 using UnityEngine;
@@ -22,9 +23,8 @@ namespace SistemaPlanetario.Fase2
         [SerializeField] private float velocidadeAnimacao = 1f;
         [Tooltip("Slider em escala logarítmica: 0 = x1, 4 = x10000.")]
         [SerializeField] private Slider velocidadeSlider;
-        
 
-        [Header("Nave Espacial (Opcional)")]
+        [Header("Nave Espacial")]
         [SerializeField] private NaveEspacialFase2 naveEspacial;
 
         [Header("UI")]
@@ -37,11 +37,15 @@ namespace SistemaPlanetario.Fase2
         [SerializeField] private Button nextButton;
         [SerializeField] private Button previousButton;
 
-        [Header("UI das sementes e da fase (opcional)")]
+        [Header("UI das sementes e da fase")]
         [SerializeField] private TMP_InputField sementeDerivacaoInput;
         [SerializeField] private TMP_InputField sementeOrbitaInput;
         [SerializeField] private Toggle faseAleatoriaToggle;
 
+        [Header("Seleção de Ficheiro de Configuração")]
+        [SerializeField] private List<TextAsset> ficheirosDisponiveis = new List<TextAsset>();
+        [SerializeField] private TMP_Dropdown configDropdown;
+        [SerializeField] private Button carregarFicheiroExternoButton; // Opcional (só funciona no Editor Windows/Mac)
 
         private readonly LSystemEstocastico motor = new LSystemEstocastico();
         private InterpretadorFase2 interpretador;
@@ -77,22 +81,35 @@ namespace SistemaPlanetario.Fase2
                 velocidadeSlider.onValueChanged.AddListener(OnSliderVelocidade);
             }
 
-           
             if (sementeDerivacaoInput != null) sementeDerivacaoInput.onEndEdit.AddListener(DefinirSementeDerivacaoTexto);
             if (sementeOrbitaInput != null) sementeOrbitaInput.onEndEdit.AddListener(DefinirSementeOrbitaTexto);
             if (faseAleatoriaToggle != null) faseAleatoriaToggle.onValueChanged.AddListener(DefinirFaseAleatoria);
+
+            if (configDropdown != null)
+                configDropdown.onValueChanged.AddListener(SelecionarConfigPorIndice);
+
+            if (carregarFicheiroExternoButton != null)
+                carregarFicheiroExternoButton.onClick.AddListener(AbrirExploradorFicheiros);
         }
 
         private void OnDisable()
         {
             if (velocidadeSlider != null) velocidadeSlider.onValueChanged.RemoveListener(OnSliderVelocidade);
-             if (sementeDerivacaoInput != null) sementeDerivacaoInput.onEndEdit.RemoveListener(DefinirSementeDerivacaoTexto);
+            if (sementeDerivacaoInput != null) sementeDerivacaoInput.onEndEdit.RemoveListener(DefinirSementeDerivacaoTexto);
             if (sementeOrbitaInput != null) sementeOrbitaInput.onEndEdit.RemoveListener(DefinirSementeOrbitaTexto);
             if (faseAleatoriaToggle != null) faseAleatoriaToggle.onValueChanged.RemoveListener(DefinirFaseAleatoria);
+
+            if (configDropdown != null)
+                configDropdown.onValueChanged.RemoveListener(SelecionarConfigPorIndice);
+
+            if (carregarFicheiroExternoButton != null)
+                carregarFicheiroExternoButton.onClick.RemoveListener(AbrirExploradorFicheiros);
         }
 
         private void Start()
         {
+            ConfigurarDropdownFicheiros();
+
             if (!motor.Inicializar(ficheiroConfiguracao, sementeDerivacao, out string erro))
             {
                 Debug.LogError($"[Fase 2] {erro}");
@@ -107,6 +124,66 @@ namespace SistemaPlanetario.Fase2
             ConfigurarNaveEAnimador();
             ReconstruirPassoAtual();
             AtualizarUI();
+        }
+
+        // ---------------------------------------------------------------
+        //  Seleção de Ficheiro de Configuração
+        // ---------------------------------------------------------------
+        private void ConfigurarDropdownFicheiros()
+        {
+            if (ficheiroConfiguracao != null && !ficheirosDisponiveis.Contains(ficheiroConfiguracao))
+                ficheirosDisponiveis.Insert(0, ficheiroConfiguracao);
+
+            if (configDropdown == null) return;
+
+            configDropdown.ClearOptions();
+            var opcoes = new List<string>();
+            foreach (var f in ficheirosDisponiveis)
+                opcoes.Add(f != null ? f.name : "Sem nome");
+
+            configDropdown.AddOptions(opcoes);
+
+            int idxAtual = ficheirosDisponiveis.IndexOf(ficheiroConfiguracao);
+            if (idxAtual >= 0)
+                configDropdown.SetValueWithoutNotify(idxAtual);
+        }
+
+        public void SelecionarConfigPorIndice(int indice)
+        {
+            if (indice < 0 || indice >= ficheirosDisponiveis.Count) return;
+
+            TextAsset escolhido = ficheirosDisponiveis[indice];
+            if (escolhido == null) return;
+
+            ficheiroConfiguracao = escolhido;
+
+            if (!motor.Inicializar(ficheiroConfiguracao, sementeDerivacao, out string erro))
+            {
+                Debug.LogError($"[Fase 2] Erro ao carregar '{escolhido.name}': {erro}");
+                return;
+            }
+
+            ResetSystem();
+        }
+
+        public void AbrirExploradorFicheiros()
+        {
+#if UNITY_EDITOR
+            string caminho = UnityEditor.EditorUtility.OpenFilePanel("Escolher Ficheiro de Configuração", "", "txt");
+            if (string.IsNullOrEmpty(caminho)) return;
+
+            string conteudo = System.IO.File.ReadAllText(caminho);
+            if (!motor.InicializarComTexto(conteudo, sementeDerivacao, out string erro))
+            {
+                Debug.LogError($"[Fase 2] Ficheiro inválido: {erro}");
+                return;
+            }
+
+            ficheiroConfiguracao = new TextAsset(conteudo) { name = System.IO.Path.GetFileNameWithoutExtension(caminho) };
+            ResetSystem();
+#else
+            Debug.LogWarning("O explorador de ficheiros nativo só está disponível no Unity Editor.");
+#endif
         }
 
         // ---------------------------------------------------------------
@@ -332,13 +409,25 @@ namespace SistemaPlanetario.Fase2
             if (sementeOrbitaText != null)
                 sementeOrbitaText.text = faseInicialAleatoria ? $"Fase Órbita: aleatória ({sementeOrbita})" : "Fase Órbita: 0";
 
-            if (nextButton != null)
-                nextButton.interactable = !motor.Terminou;
-
-            if (previousButton != null)
-                previousButton.interactable = motor.PassoAtual > 0;
+            // Atualiza estado e aparência visual dos botões
+            AtualizarEstadoBotao(nextButton, !motor.Terminou);
+            AtualizarEstadoBotao(previousButton, motor.PassoAtual > 0);
 
             AtualizarTextoVelocidade();
+        }
+
+        private static void AtualizarEstadoBotao(Button botao, bool ativo)
+        {
+            if (botao == null) return;
+
+            botao.interactable = ativo;
+
+            // Garante que existe um CanvasGroup para baixar a opacidade do botão E do ícone/texto
+            CanvasGroup cg = botao.GetComponent<CanvasGroup>();
+            if (cg == null)
+                cg = botao.gameObject.AddComponent<CanvasGroup>();
+
+            cg.alpha = ativo ? 1f : 0.25f; // 100% visível quando ativo, 25% opaco (apagado) quando desativado
         }
 
         private string TextoVelocidade()
@@ -352,7 +441,5 @@ namespace SistemaPlanetario.Fase2
             if (velocidadeText != null)
                 velocidadeText.text = $"Velocidade: {TextoVelocidade()}";
         }
-
-       
     }
 }

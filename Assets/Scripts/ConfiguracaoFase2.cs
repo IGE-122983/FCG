@@ -6,7 +6,7 @@ using UnityEngine;
 namespace SistemaPlanetario.Fase2
 {
     [Serializable]
-public struct ParametrosOrbitais
+    public struct ParametrosOrbitais
     {
         public float velocidadeRotacao; // alfa (rad/s)
         public float velocidadeOrbita;  // beta (rad/s)
@@ -60,16 +60,27 @@ public struct ParametrosOrbitais
 
         public static bool CarregarFicheiro(TextAsset ficheiro, out ConfiguracaoFase2 config, out string erro)
         {
-            config = null;
-            erro = null;
-
             if (ficheiro == null)
             {
+                config = null;
                 erro = "Ficheiro de configuração não atribuído.";
                 return false;
             }
+            return CarregarTexto(ficheiro.text, out config, out erro);
+        }
 
-            string[] linhasRaw = ficheiro.text.Split(new[] { "\r\n", "\n" }, StringSplitOptions.None);
+        public static bool CarregarTexto(string texto, out ConfiguracaoFase2 config, out string erro)
+        {
+            config = null;
+            erro = null;
+
+            if (string.IsNullOrWhiteSpace(texto))
+            {
+                erro = "O conteúdo do ficheiro de configuração está vazio.";
+                return false;
+            }
+
+            string[] linhasRaw = texto.Split(new[] { "\r\n", "\n" }, StringSplitOptions.None);
             List<string> linhas = new List<string>();
             foreach (string l in linhasRaw)
             {
@@ -171,7 +182,7 @@ public struct ParametrosOrbitais
                             totalOrbitaisNoCorpo++;
                     }
 
-                    // Lê linhas numéricas de (alfa, beta) associadas a esta produção enquanto não surgir nova produção ('->')
+                    // Lê linhas numéricas de (alfa, beta) associadas a esta produção
                     while (idx < linhas.Count && linhas[idx].IndexOf("->", StringComparison.Ordinal) < 0)
                     {
                         string[] ab = SplitEspacos(linhas[idx]);
@@ -221,5 +232,3 @@ public struct ParametrosOrbitais
         }
     }
 }
-
-

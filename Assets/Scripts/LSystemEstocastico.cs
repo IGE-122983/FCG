@@ -47,20 +47,30 @@ namespace SistemaPlanetario.Fase2
         public string PalavraAtual => historico.Count > 0 ? string.Join(" ", historico[passoAtual].simbolos) : string.Empty;
         public bool Terminou { get; private set; }
 
+        // Em LSystemEstocastico.cs:
         public bool Inicializar(TextAsset ficheiro, int semente, out string erro)
+        {
+            if (ficheiro == null)
+            {
+                erro = "Ficheiro de configuração não atribuído.";
+                return false;
+            }
+            return InicializarComTexto(ficheiro.text, semente, out erro);
+        }
+
+        public bool InicializarComTexto(string conteudoConfig, int semente, out string erro)
         {
             erro = null;
             historico.Clear();
             passoAtual = 0;
             Terminou = false;
 
-            if (!ConfiguracaoFase2.CarregarFicheiro(ficheiro, out config, out erro))
+            if (!ConfiguracaoFase2.CarregarTexto(conteudoConfig, out config, out erro))
                 return false;
 
             ReiniciarComSemente(semente);
             return true;
         }
-
         public void ReiniciarComSemente(int novaSemente)
         {
             if (config == null) return;
