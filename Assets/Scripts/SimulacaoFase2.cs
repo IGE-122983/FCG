@@ -36,6 +36,8 @@ namespace SistemaPlanetario.Fase2
         [SerializeField] private TMP_Text sementeOrbitaText;
         [SerializeField] private Button nextButton;
         [SerializeField] private Button previousButton;
+        [SerializeField] private Button playButton;
+        [SerializeField] private Button resetButton;    
 
         [Header("UI das sementes e da fase")]
         [SerializeField] private TMP_InputField sementeDerivacaoInput;
@@ -412,6 +414,8 @@ namespace SistemaPlanetario.Fase2
             // Atualiza estado e aparência visual dos botões
             AtualizarEstadoBotao(nextButton, !motor.Terminou);
             AtualizarEstadoBotao(previousButton, motor.PassoAtual > 0);
+            AtualizarEstadoBotao(playButton,!motor.Terminou);
+            AtualizarEstadoBotao(resetButton, motor.PassoAtual > 0);
 
             AtualizarTextoVelocidade();
         }
