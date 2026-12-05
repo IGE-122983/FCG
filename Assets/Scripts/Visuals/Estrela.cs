@@ -36,7 +36,27 @@ namespace SistemaPlanetario.Visuais
         private const float RaioReferencia = 2f;
 
         private Transform superficie;
+        private Light luz;
         private bool construida = false;
+
+        /// <summary>A luz pontual da estrela (pode ser null antes de Construir).</summary>
+        public Light Luz => luz;
+
+        /// <summary>
+        /// Ajusta a luz para chegar com força suficiente ao corpo mais afastado.
+        /// No URP a luz pontual cai com 1/d², por isso a intensidade é proporcional
+        /// a d² do corpo mais afastado: o lado de dia fica claro em todos os planetas
+        /// e o lado de noite fica escuro (só a luz ambiente fraca).
+        /// </summary>
+        public void AjustarLuz(float distanciaMaisAfastada, float iluminanciaNaBorda)
+        {
+            if (luz == null) return;
+            float d = Mathf.Max(1f, distanciaMaisAfastada);
+            luz.intensity = iluminanciaNaBorda * d * d;
+            // Alcance bem maior do que d: no limite do alcance a luz é cortada suavemente
+            luz.range = d * 2.5f;
+            luz.shadows = LightShadows.None;
+        }
 
         public void Configurar(float raioEstrela)
         {
@@ -66,7 +86,7 @@ namespace SistemaPlanetario.Visuais
             // ---- 3. Luz do sistema ----
             var goLuz = new GameObject("Luz");
             goLuz.transform.SetParent(transform, false);
-            var luz = goLuz.AddComponent<Light>();
+            luz = goLuz.AddComponent<Light>();
             luz.type = LightType.Point;
             luz.color = VisualUtils.Hex("#fff1d6");
             luz.intensity = intensidadeLuz;
