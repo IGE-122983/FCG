@@ -36,7 +36,24 @@ namespace SistemaPlanetario.Visuais
         private const float RaioReferencia = 2f;
 
         private Transform superficie;
+        private Light luz;
         private bool construida = false;
+
+        /// <summary>A luz pontual da estrela (pode ser null antes de Construir).</summary>
+        public Light Luz => luz;
+
+        /// <summary>
+        /// Ajusta a luz da estrela (chamado pela IluminacaoSistemaFase2 em cada passo).
+        /// No URP a luz pontual cai com 1/d², por isso a intensidade tem de crescer
+        /// com o tamanho do sistema para os planetas de fora não ficarem às escuras.
+        /// </summary>
+        public void AjustarLuz(float intensidade, float alcance)
+        {
+            if (luz == null) return;
+            luz.intensity = Mathf.Max(0f, intensidade);
+            luz.range = Mathf.Max(1f, alcance);
+            luz.shadows = LightShadows.None;
+        }
 
         public void Configurar(float raioEstrela)
         {
@@ -66,7 +83,7 @@ namespace SistemaPlanetario.Visuais
             // ---- 3. Luz do sistema ----
             var goLuz = new GameObject("Luz");
             goLuz.transform.SetParent(transform, false);
-            var luz = goLuz.AddComponent<Light>();
+            luz = goLuz.AddComponent<Light>();
             luz.type = LightType.Point;
             luz.color = VisualUtils.Hex("#fff1d6");
             luz.intensity = intensidadeLuz;

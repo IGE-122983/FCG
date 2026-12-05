@@ -52,6 +52,7 @@ namespace SistemaPlanetario.Fase2
         private readonly LSystemEstocastico motor = new LSystemEstocastico();
         private InterpretadorFase2 interpretador;
         private AnimadorOrbitalFase2 animador;
+        private IluminacaoSistemaFase2 iluminacao;   // luz da estrela: lado de dia / lado de noite
 
         private InterpretadorFase2.PassoCena passoAtualCena;
         private bool isPlaying;
@@ -67,6 +68,10 @@ namespace SistemaPlanetario.Fase2
         {
             interpretador = GetComponent<InterpretadorFase2>();
             animador = GetComponent<AnimadorOrbitalFase2>();
+
+            // A iluminação é criada aqui para não ser preciso mexer na cena
+            iluminacao = GetComponent<IluminacaoSistemaFase2>();
+            if (iluminacao == null) iluminacao = gameObject.AddComponent<IluminacaoSistemaFase2>();
 
             if (naveEspacial == null)
                 naveEspacial = FindFirstObjectByType<NaveEspacialFase2>();
@@ -381,6 +386,9 @@ namespace SistemaPlanetario.Fase2
 
             if (animador != null)
                 animador.RegistarPasso(novo);
+
+            if (iluminacao != null)
+                iluminacao.AjustarParaPasso(novo);
 
             if (naveEspacial != null)
                 naveEspacial.DefinirCorposAtratores(novo.corposComMassa);

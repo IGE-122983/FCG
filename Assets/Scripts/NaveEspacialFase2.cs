@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
@@ -53,6 +54,16 @@ namespace SistemaPlanetario.Fase2
         [SerializeField] private float impulsoContornoOutrosCorpos = 0.8f;
         [SerializeField] private float duracaoAvisoMorte = 2.5f;
 
+        [Header("Explosão")]
+        [Tooltip("Se ativo, a nave explode ao bater em QUALQUER corpo (estrela, planetas e luas). Se não, só na estrela; nos outros aplica o modo de colisão.")]
+        [SerializeField] private bool explodirEmPlanetasELuas = true;
+        [Tooltip("Tempo entre a explosão e a nave voltar à posição inicial (s).")]
+        [SerializeField] private float tempoAteReiniciar = 1.8f;
+        [Tooltip("Depois de reiniciar, a nave não colide durante este tempo (s).")]
+        [SerializeField] private float tempoInvulneravel = 1f;
+        [Tooltip("Tamanho da explosão (1 = do tamanho da nave, mais ou menos).")]
+        [SerializeField] private float escalaExplosao = 1f;
+
         [Header("Câmara de perseguição (tecla V)")]
         [SerializeField] private float distanciaCamara = 2.2f;
         [SerializeField] private float alturaCamara = 0.8f;
@@ -67,6 +78,11 @@ namespace SistemaPlanetario.Fase2
 
         private string mensagemEventoHud;
         private float temporizadorAvisoHud;
+
+        // Explosão
+        private bool destruida;
+        private float invulneravelAte;
+        private Coroutine rotinaExplosao;
 
         // Visual
         private Transform visual;
@@ -102,13 +118,32 @@ namespace SistemaPlanetario.Fase2
                     corposAtratores.Add(c);
         }
 
+        public bool Destruida => destruida;
+
         public void ReiniciarEstado()
         {
+            // Se estava a meio de uma explosão, cancela a espera
+            if (rotinaExplosao != null)
+            {
+                StopCoroutine(rotinaExplosao);
+                rotinaExplosao = null;
+            }
+
             transform.position = posicaoInicial;
             transform.rotation = Quaternion.Euler(rotacaoInicialEuler);
             velocidade = Vector3.zero;
             aceleracaoGravidadeAtual = Vector3.zero;
-            if (rasto != null) rasto.Clear();
+
+            // Volta a mostrar a nave (escondida durante a explosão)
+            destruida = false;
+            invulneravelAte = Time.time + tempoInvulneravel;
+            if (visual != null) visual.gameObject.SetActive(true);
+            if (setaGravidade != null) setaGravidade.enabled = true;
+            if (rasto != null)
+            {
+                rasto.Clear();
+                rasto.emitting = true;
+            }
         }
 
         public void TravarMovimento()
@@ -141,6 +176,9 @@ namespace SistemaPlanetario.Fase2
         {
             float dt = Time.fixedDeltaTime;
 
+            // Destruída: fica parada no sítio da explosão até reiniciar
+            if (destruida) return;
+
             Vector3 forcaGravitica = CalcularForcaGravitacionalTotal();
             Vector3 forcaMotores = LerForcaPropulsao();
 
@@ -166,6 +204,9 @@ namespace SistemaPlanetario.Fase2
 
         private void ResolverColisoes()
         {
+            // Acabou de reiniciar: dá um instante para sair de perto dos corpos
+            if (Time.time < invulneravelAte) return;
+
             foreach (var corpo in corposAtratores)
             {
                 if (corpo == null || corpo.massa <= 0f) continue;
@@ -178,11 +219,10 @@ namespace SistemaPlanetario.Fase2
 
                 if (dist < raioLimite)
                 {
-                    if (EhEstrela(corpo))
+                    // Estrela: explode sempre. Planetas e luas: explode se a opção estiver ativa.
+                    if (EhEstrela(corpo) || explodirEmPlanetasELuas)
                     {
-                        mensagemEventoHud = $"Destruída por {NomeCorpo(corpo.simbolo)}!";
-                        temporizadorAvisoHud = duracaoAvisoMorte;
-                        ReiniciarEstado();
+                        Explodir(corpo);
                         return;
                     }
 
@@ -271,6 +311,15 @@ namespace SistemaPlanetario.Fase2
         private void Update()
         {
             float dt = Time.deltaTime;
+
+            if (destruida)
+            {
+                // Sem controlo enquanto explode; N reinicia já
+                if (TeclaCarregada("v")) AlternarCamara();
+                if (TeclaCarregada("n")) ReiniciarEstado();
+                AtualizarEfeitos();
+                return;
+            }
 
             float yaw = 0f;   // A / D
             if (Tecla("d") || Tecla("right")) yaw += 1f;
@@ -378,6 +427,195 @@ namespace SistemaPlanetario.Fase2
             float w = 230f, h = string.IsNullOrEmpty(mensagemEventoHud) ? 92f : 110f;
             GUI.Box(new Rect(Screen.width - w - 16f, Screen.height - h - 16f, w, h),
                 TextoHud() + (perseguir ? "\n[V] câmara: perseguição" : "\n[V] câmara: livre"), estiloHud);
+        }
+
+        // ===================================================================
+        //  Explosão (colisão com a estrela, um planeta ou uma lua)
+        // ===================================================================
+        //  1. A nave desaparece e fica parada no ponto do embate.
+        //  2. Nasce uma explosão feita com sistemas de partículas:
+        //       clarão  -> uma partícula grande e branca, muito curta;
+        //       fogo    -> bola de fogo amarela/laranja/vermelha;
+        //       faíscas -> partículas rápidas e esticadas na direção do movimento;
+        //       fumo    -> nuvem escura que cresce e desaparece devagar;
+        //     e uma luz laranja que se apaga em ~0,6 s (ilumina o planeta ao lado).
+        //  3. Passado tempoAteReiniciar, a nave volta ao estado inicial
+        //     (o mesmo que já acontecia ao bater na estrela).
+        private void Explodir(InterpretadorFase2.CorpoEstelarInfo corpo)
+        {
+            if (destruida) return;
+            destruida = true;
+
+            mensagemEventoHud = $"Destruída por {NomeCorpo(corpo.simbolo)}!";
+            temporizadorAvisoHud = Mathf.Max(duracaoAvisoMorte, tempoAteReiniciar);
+
+            // A explosão fica um pouco fora da superfície do corpo, do lado da nave
+            Vector3 centro = corpo.transform.position;
+            Vector3 normal = transform.position - centro;
+            normal = normal.sqrMagnitude > 0.0001f ? normal.normalized : Vector3.up;
+            Vector3 pontoEmbate = centro + normal * (Mathf.Max(0.01f, corpo.raio) + 0.05f);
+
+            velocidade = Vector3.zero;
+            aceleracaoGravidadeAtual = Vector3.zero;
+            propulsorLigado = false;
+
+            if (visual != null) visual.gameObject.SetActive(false);
+            if (setaGravidade != null) setaGravidade.enabled = false;
+            if (rasto != null) rasto.emitting = false;
+
+            CriarExplosao(pontoEmbate, normal);
+
+            if (rotinaExplosao != null) StopCoroutine(rotinaExplosao);
+            rotinaExplosao = StartCoroutine(ReiniciarDepoisDaExplosao());
+        }
+
+        private IEnumerator ReiniciarDepoisDaExplosao()
+        {
+            yield return new WaitForSeconds(tempoAteReiniciar);
+            rotinaExplosao = null;   // para o ReiniciarEstado não parar esta rotina
+            ReiniciarEstado();
+        }
+
+        private void CriarExplosao(Vector3 posicao, Vector3 normal)
+        {
+            float k = Mathf.Max(0.05f, escalaExplosao);
+
+            var raiz = new GameObject("ExplosaoNave");
+            raiz.transform.position = posicao;
+            // Virada para fora do corpo: os pedaços saem para o lado da nave, não para dentro do planeta
+            raiz.transform.rotation = Quaternion.LookRotation(normal);
+
+            // Clarão inicial
+            Rajada(raiz.transform, "Clarao", 1, new Vector2(0.12f, 0.12f), Vector2.zero, new Vector2(3.2f, 3.2f) * k,
+                Color.white, VisualUtils.Hex("#fff4d0"), GradienteFogo(1f), true, 360f, 0f);
+
+            // Bola de fogo
+            Rajada(raiz.transform, "Fogo", 90, new Vector2(0.45f, 1.1f), new Vector2(0.6f, 2.6f) * k, new Vector2(0.35f, 0.9f) * k,
+                VisualUtils.Hex("#ffd15c"), VisualUtils.Hex("#ff6a1f"), GradienteFogo(1f), true, 140f, 0.15f * k);
+
+            // Faíscas rápidas
+            var faiscas = Rajada(raiz.transform, "Faiscas", 70, new Vector2(0.5f, 1.3f), new Vector2(3.5f, 8f) * k, new Vector2(0.05f, 0.1f) * k,
+                VisualUtils.Hex("#ffe9a8"), VisualUtils.Hex("#ff9a3c"), GradienteFogo(1f), true, 160f, 0.05f * k);
+            var rendFaiscas = faiscas.GetComponent<ParticleSystemRenderer>();
+            rendFaiscas.renderMode = ParticleSystemRenderMode.Stretch;
+            rendFaiscas.velocityScale = 0.06f;
+            rendFaiscas.lengthScale = 1f;
+
+            // Fumo
+            Rajada(raiz.transform, "Fumo", 28, new Vector2(1.2f, 2.3f), new Vector2(0.2f, 1f) * k, new Vector2(0.6f, 1.3f) * k,
+                VisualUtils.Hex("#4a4038", 0.55f), VisualUtils.Hex("#1c1a1a", 0.45f), GradienteFumo(), false, 150f, 0.2f * k, true);
+
+            // Luz do clarão (apaga-se sozinha)
+            var goLuz = new GameObject("LuzExplosao");
+            goLuz.transform.SetParent(raiz.transform, false);
+            var luz = goLuz.AddComponent<Light>();
+            luz.type = LightType.Point;
+            luz.color = VisualUtils.Hex("#ff9a3c");
+            luz.range = 6f * k;
+            luz.intensity = 0f;
+            StartCoroutine(ApagarLuz(luz, 12f, 0.6f));
+
+            Destroy(raiz, 3.5f);
+        }
+
+        private IEnumerator ApagarLuz(Light luz, float intensidadeInicial, float duracao)
+        {
+            float t = 0f;
+            while (t < duracao && luz != null)
+            {
+                float f = 1f - t / duracao;
+                luz.intensity = intensidadeInicial * f * f;
+                t += Time.deltaTime;
+                yield return null;
+            }
+            if (luz != null) luz.intensity = 0f;
+        }
+
+        /// <summary>Um sistema de partículas que dispara tudo de uma vez (burst) e não repete.</summary>
+        private ParticleSystem Rajada(Transform pai, string nome, int quantidade, Vector2 vida, Vector2 velocidadeMinMax,
+            Vector2 tamanho, Color corA, Color corB, Gradient corAoLongoDaVida, bool aditivo,
+            float anguloCone, float raioForma, bool cresce = false)
+        {
+            var go = new GameObject(nome);
+            go.transform.SetParent(pai, false);
+
+            var ps = go.AddComponent<ParticleSystem>();
+            ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+
+            var main = ps.main;
+            main.duration = 0.2f;
+            main.loop = false;
+            main.playOnAwake = false;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(vida.x, vida.y);
+            main.startSpeed = new ParticleSystem.MinMaxCurve(velocidadeMinMax.x, velocidadeMinMax.y);
+            main.startSize = new ParticleSystem.MinMaxCurve(tamanho.x, tamanho.y);
+            main.startRotation = new ParticleSystem.MinMaxCurve(0f, 2f * Mathf.PI);
+            main.startColor = new ParticleSystem.MinMaxGradient(corA, corB);
+            main.simulationSpace = ParticleSystemSimulationSpace.World;
+            main.maxParticles = quantidade;
+
+            var emissao = ps.emission;
+            emissao.rateOverTime = 0f;
+            emissao.SetBursts(new[] { new ParticleSystem.Burst(0f, (short)quantidade) });
+
+            // Cone largo virado para fora do corpo (360 = esfera)
+            var forma = ps.shape;
+            if (anguloCone >= 180f)
+            {
+                forma.shapeType = ParticleSystemShapeType.Sphere;
+            }
+            else
+            {
+                forma.shapeType = ParticleSystemShapeType.Cone;
+                forma.angle = Mathf.Min(89f, anguloCone * 0.5f);
+            }
+            forma.radius = Mathf.Max(0.001f, raioForma);
+
+            // As partículas travam ao longo da vida (a explosão "abre" e para)
+            // (arrasto: quanto mais depressa, mais trava)
+            var limite = ps.limitVelocityOverLifetime;
+            limite.enabled = true;
+            limite.limit = 1000f;   // sem limite rígido, só o arrasto
+            limite.drag = 1.6f;
+            limite.multiplyDragByParticleVelocity = true;
+
+            var cor = ps.colorOverLifetime;
+            cor.enabled = true;
+            cor.color = new ParticleSystem.MinMaxGradient(corAoLongoDaVida);
+
+            var tam = ps.sizeOverLifetime;
+            tam.enabled = true;
+            tam.size = cresce
+                ? new ParticleSystem.MinMaxCurve(1f, AnimationCurve.EaseInOut(0f, 0.5f, 1f, 1.6f))
+                : new ParticleSystem.MinMaxCurve(1f, AnimationCurve.EaseInOut(0f, 1f, 1f, 0.3f));
+
+            go.GetComponent<ParticleSystemRenderer>().material = VisualUtils.MaterialParticulas(aditivo);
+            ps.Play();
+            return ps;
+        }
+
+        private static Gradient GradienteFogo(float alfa)
+        {
+            var g = new Gradient();
+            g.SetKeys(
+                new[]
+                {
+                    new GradientColorKey(VisualUtils.Hex("#fff6d8"), 0f),
+                    new GradientColorKey(VisualUtils.Hex("#ffb347"), 0.25f),
+                    new GradientColorKey(VisualUtils.Hex("#e0401a"), 0.6f),
+                    new GradientColorKey(VisualUtils.Hex("#3a1206"), 1f)
+                },
+                new[] { new GradientAlphaKey(alfa, 0f), new GradientAlphaKey(alfa * 0.8f, 0.5f), new GradientAlphaKey(0f, 1f) });
+            return g;
+        }
+
+        private static Gradient GradienteFumo()
+        {
+            var g = new Gradient();
+            g.SetKeys(
+                new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
+                new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(1f, 0.15f), new GradientAlphaKey(0f, 1f) });
+            return g;
         }
 
         // ===================================================================
