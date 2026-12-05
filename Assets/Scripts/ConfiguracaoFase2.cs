@@ -215,7 +215,8 @@ namespace SistemaPlanetario.Fase2
             }
             catch (Exception ex)
             {
-                erro = $"Erro ao ler configuração: {ex.Message}";
+                string linhaProblematica = (idx > 0 && idx <= linhas.Count) ? linhas[idx - 1] : "desconhecida";
+                erro = $"Erro na linha {idx} ('{linhaProblematica}'): {ex.Message}";
                 config = null;
                 return false;
             }

@@ -49,6 +49,34 @@ namespace SistemaPlanetario.Fase2
         [SerializeField] private TMP_Dropdown configDropdown;
         [SerializeField] private Button carregarFicheiroExternoButton; // Opcional (só funciona no Editor Windows/Mac)
 
+        [Header("Feedback na Tela")]
+        [SerializeField] private TMP_Text mensagemFeedbackText;
+        [SerializeField] private float duracaoMensagem = 4f;
+        private Coroutine mensagemCoroutine;
+
+        private void MostrarMensagem(string texto, bool sucesso)
+        {
+            if (mensagemFeedbackText == null) return;
+
+            mensagemFeedbackText.text = texto;
+            // Verde/dourado claro para sucesso, vermelho suave para erro
+            mensagemFeedbackText.color = sucesso
+                ? new Color(0.45f, 0.90f, 0.55f, 1f)
+                : new Color(0.95f, 0.35f, 0.35f, 1f);
+
+            if (mensagemCoroutine != null)
+                StopCoroutine(mensagemCoroutine);
+
+            mensagemCoroutine = StartCoroutine(LimparMensagemDepois(sucesso ? duracaoMensagem : duracaoMensagem + 2f));
+        }
+
+        private IEnumerator LimparMensagemDepois(float segundos)
+        {
+            yield return new WaitForSeconds(segundos);
+            if (mensagemFeedbackText != null)
+                mensagemFeedbackText.text = string.Empty;
+            mensagemCoroutine = null;
+        }
         private readonly LSystemEstocastico motor = new LSystemEstocastico();
         private InterpretadorFase2 interpretador;
         private AnimadorOrbitalFase2 animador;
@@ -120,6 +148,7 @@ namespace SistemaPlanetario.Fase2
             if (!motor.Inicializar(ficheiroConfiguracao, sementeDerivacao, out string erro))
             {
                 Debug.LogError($"[Fase 2] {erro}");
+                MostrarMensagem($"Erro: {erro}", false);
                 return;
             }
 
@@ -131,6 +160,9 @@ namespace SistemaPlanetario.Fase2
             ConfigurarNaveEAnimador();
             ReconstruirPassoAtual();
             AtualizarUI();
+
+            if (ficheiroConfiguracao != null)
+                MostrarMensagem($"Carregado: {ficheiroConfiguracao.name}", true);
         }
 
         // ---------------------------------------------------------------
@@ -167,10 +199,12 @@ namespace SistemaPlanetario.Fase2
             if (!motor.Inicializar(ficheiroConfiguracao, sementeDerivacao, out string erro))
             {
                 Debug.LogError($"[Fase 2] Erro ao carregar '{escolhido.name}': {erro}");
+                MostrarMensagem($"Erro em '{escolhido.name}': {erro}", false);
                 return;
             }
 
             ResetSystem();
+            MostrarMensagem($"Configuração '{escolhido.name}' carregada!", true);
         }
 
         public void AbrirExploradorFicheiros()
@@ -179,17 +213,21 @@ namespace SistemaPlanetario.Fase2
             string caminho = UnityEditor.EditorUtility.OpenFilePanel("Escolher Ficheiro de Configuração", "", "txt");
             if (string.IsNullOrEmpty(caminho)) return;
 
+            string nomeFicheiro = System.IO.Path.GetFileName(caminho);
             string conteudo = System.IO.File.ReadAllText(caminho);
+
             if (!motor.InicializarComTexto(conteudo, sementeDerivacao, out string erro))
             {
                 Debug.LogError($"[Fase 2] Ficheiro inválido: {erro}");
+                MostrarMensagem($"Ficheiro inválido ({nomeFicheiro}): {erro}", false);
                 return;
             }
 
             ficheiroConfiguracao = new TextAsset(conteudo) { name = System.IO.Path.GetFileNameWithoutExtension(caminho) };
             ResetSystem();
+            MostrarMensagem($"Ficheiro '{nomeFicheiro}' carregado!", true);
 #else
-            Debug.LogWarning("O explorador de ficheiros nativo só está disponível no Unity Editor.");
+            MostrarMensagem("Explorador disponível apenas no Unity Editor.", false);
 #endif
         }
 
