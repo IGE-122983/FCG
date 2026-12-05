@@ -43,18 +43,15 @@ namespace SistemaPlanetario.Visuais
         public Light Luz => luz;
 
         /// <summary>
-        /// Ajusta a luz para chegar com força suficiente ao corpo mais afastado.
-        /// No URP a luz pontual cai com 1/d², por isso a intensidade é proporcional
-        /// a d² do corpo mais afastado: o lado de dia fica claro em todos os planetas
-        /// e o lado de noite fica escuro (só a luz ambiente fraca).
+        /// Ajusta a luz da estrela (chamado pela IluminacaoSistemaFase2 em cada passo).
+        /// No URP a luz pontual cai com 1/d², por isso a intensidade tem de crescer
+        /// com o tamanho do sistema para os planetas de fora não ficarem às escuras.
         /// </summary>
-        public void AjustarLuz(float distanciaMaisAfastada, float iluminanciaNaBorda)
+        public void AjustarLuz(float intensidade, float alcance)
         {
             if (luz == null) return;
-            float d = Mathf.Max(1f, distanciaMaisAfastada);
-            luz.intensity = iluminanciaNaBorda * d * d;
-            // Alcance bem maior do que d: no limite do alcance a luz é cortada suavemente
-            luz.range = d * 2.5f;
+            luz.intensity = Mathf.Max(0f, intensidade);
+            luz.range = Mathf.Max(1f, alcance);
             luz.shadows = LightShadows.None;
         }
 
