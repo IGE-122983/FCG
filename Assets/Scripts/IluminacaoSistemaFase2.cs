@@ -14,9 +14,12 @@ namespace SistemaPlanetario.Fase2
     //    2. Troca a luz ambiente do skybox por uma cor plana muito escura,
     //       para o lado da noite ficar quase preto (mas não 100% preto).
     //    3. Baixa os reflexos do ambiente (senão o lado escuro "brilha").
-    //    4. Em cada passo, ajusta a intensidade da luz da estrela à distância
-    //       do corpo mais afastado: a luz pontual cai com 1/d², por isso sem
-    //       este ajuste os planetas de fora ficavam às escuras.
+    //    4. Em cada passo, ajusta a intensidade da luz da estrela às distâncias
+    //       dos corpos: a luz pontual cai com 1/d², por isso sem este ajuste os
+    //       planetas de fora ficavam às escuras. A intensidade é escolhida a
+    //       meio caminho (média geométrica) entre o corpo mais próximo e o mais
+    //       afastado: os de dentro não ficam "queimados" (brancos) e os de fora
+    //       continuam com o lado de dia visível.
     //
     //  É adicionado automaticamente pelo SimulacaoFase2 (não é preciso mexer
     //  na cena). Os valores podem ser afinados no Inspector em Play.
@@ -33,10 +36,12 @@ namespace SistemaPlanetario.Fase2
         [SerializeField] private bool desligarLuzesDirecionais = true;
 
         [Header("Luz da estrela")]
-        [Tooltip("Iluminância no corpo mais afastado (1 = bem iluminado).")]
-        [SerializeField] private float iluminanciaNaBorda = 0.9f;
-        [Tooltip("Distância mínima considerada (para os passos em que ainda não há planetas).")]
-        [SerializeField] private float distanciaMinima = 8f;
+        [Tooltip("Iluminância a meio do sistema (1 = bem iluminado). Subir se os planetas estiverem escuros, descer se estiverem brancos.")]
+        [SerializeField] private float iluminanciaMedia = 1.2f;
+        [Tooltip("Distância usada quando ainda não há planetas (só a estrela e anéis).")]
+        [SerializeField] private float distanciaPorDefeito = 8f;
+        [Tooltip("Nunca considerar um corpo mais perto do que isto (evita luz fraca demais).")]
+        [SerializeField] private float distanciaMinimaCorpo = 2f;
 
         private void Start()
         {
@@ -70,16 +75,33 @@ namespace SistemaPlanetario.Fase2
             if (estrela == null) return;   // proto-estrela: tem a sua própria luz fraca
 
             Vector3 centro = estrela.transform.position;
-            float maisAfastado = distanciaMinima;
+            float maisPerto = float.MaxValue;
+            float maisAfastado = 0f;
 
             foreach (var corpo in passo.corposComMassa)
             {
                 if (corpo == null || corpo.transform == estrela.transform) continue;
-                float d = Vector3.Distance(corpo.transform.position, centro) + corpo.raio;
-                if (d > maisAfastado) maisAfastado = d;
+                float d = Vector3.Distance(corpo.transform.position, centro);
+                maisPerto = Mathf.Min(maisPerto, d);
+                maisAfastado = Mathf.Max(maisAfastado, d + corpo.raio);
             }
 
-            estrela.AjustarLuz(maisAfastado, iluminanciaNaBorda);
+            // Ainda sem planetas: usa uma distância por defeito
+            if (maisAfastado <= 0f)
+            {
+                maisPerto = distanciaPorDefeito;
+                maisAfastado = distanciaPorDefeito;
+            }
+            maisPerto = Mathf.Max(distanciaMinimaCorpo, maisPerto);
+            maisAfastado = Mathf.Max(maisPerto, maisAfastado);
+
+            // Iluminância a uma distância d = intensidade / d².
+            // Com intensidade = E · dPerto · dLonge, a iluminância no corpo mais próximo
+            // é E·dLonge/dPerto e no mais afastado é E·dPerto/dLonge (simétrico em escala log).
+            float intensidade = iluminanciaMedia * maisPerto * maisAfastado;
+            float alcance = maisAfastado * 2.5f;   // bem maior do que o sistema: o corte suave do URP não se nota
+
+            estrela.AjustarLuz(intensidade, alcance);
         }
     }
 }
