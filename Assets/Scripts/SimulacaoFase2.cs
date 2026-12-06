@@ -81,6 +81,7 @@ namespace SistemaPlanetario.Fase2
         private InterpretadorFase2 interpretador;
         private AnimadorOrbitalFase2 animador;
         private IluminacaoSistemaFase2 iluminacao;   // luz da estrela: lado de dia / lado de noite
+        private LinhasOrbitaFase2 linhasOrbita;      // linha da órbita de cada planeta e lua (tecla O)
 
         private InterpretadorFase2.PassoCena passoAtualCena;
         private bool isPlaying;
@@ -100,6 +101,9 @@ namespace SistemaPlanetario.Fase2
             // A iluminação é criada aqui para não ser preciso mexer na cena
             iluminacao = GetComponent<IluminacaoSistemaFase2>();
             if (iluminacao == null) iluminacao = gameObject.AddComponent<IluminacaoSistemaFase2>();
+
+            linhasOrbita = GetComponent<LinhasOrbitaFase2>();
+            if (linhasOrbita == null) linhasOrbita = gameObject.AddComponent<LinhasOrbitaFase2>();
 
             if (naveEspacial == null)
                 naveEspacial = FindFirstObjectByType<NaveEspacialFase2>();
@@ -427,6 +431,9 @@ namespace SistemaPlanetario.Fase2
 
             if (iluminacao != null)
                 iluminacao.AjustarParaPasso(novo);
+
+            if (linhasOrbita != null)
+                linhasOrbita.CriarParaPasso(novo);
 
             if (naveEspacial != null)
                 naveEspacial.DefinirCorposAtratores(novo.corposComMassa);
