@@ -65,6 +65,7 @@
     <Compile Include="Assets\Scripts\Visuals\Nuvem.cs" />
     <Compile Include="Assets\Scripts\Visuals\Anel.cs" />
     <Compile Include="Assets\Scripts\Visuals\Disco.cs" />
+    <Compile Include="Assets\Scripts\LinhasOrbitaFase2.cs" />
     <Compile Include="Assets\Scripts\Visuals\Texturas.cs" />
     <Compile Include="Assets\Scripts\Visuals\Lua.cs" />
     <Compile Include="Assets\TutorialInfo\Readme.cs" />
@@ -86,6 +87,7 @@
     <Compile Include="Assets\Scripts\Visuals\ProtoPlaneta.cs" />
     <Compile Include="Assets\Scripts\Visuals\VisualUtils.cs" />
     <Compile Include="Assets\GalaxyBox1\examplescene.cs" />
+    <Compile Include="Assets\Scripts\GestorFases.cs" />
     <Compile Include="Assets\Scripts\CameraController.cs" />
     <Compile Include="Assets\Scripts\Visuals\Planeta.cs" />
   </ItemGroup>
