@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="pt-PT" data-theme="dark">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Esquema de Arquitetura — Sistema Planetário Procedural (FCG)</title>
+    <style>
+        :root {
+            --bg: #0b1020;
+            --bg-accent: radial-gradient(circle at 18% 12%, rgba(72, 118, 255, 0.14), transparent 42%),
+                         radial-gradient(circle at 82% 88%, rgba(168, 85, 247, 0.12), transparent 42%);
+            --card: #121a30;
+            --border: rgba(148, 163, 184, 0.18);
+            --text: #e8eefc;
+            --muted: #9aa9c9;
+            --accent: #7aa2ff;
+            --badge-bg: rgba(122, 162, 255, 0.14);
+            --btn-bg: #1b2544;
+            --btn-hover: #25335c;
+        }
+
+        html[data-theme="light"] {
+            --bg: #f4f6fb;
+            --bg-accent: none;
+            --card: #ffffff;
+            --border: #d5dde9;
+            --text: #111827;
+            --muted: #4b5563;
+            --accent: #1d4ed8;
+            --badge-bg: rgba(29, 78, 216, 0.1);
+            --btn-bg: #e5eaf4;
+            --btn-hover: #d7e0f0;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            padding: 32px 24px 56px;
+            font-family: "Segoe UI", Inter, -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+            background-color: var(--bg);
+            background-image: var(--bg-accent);
+            color: var(--text);
+            line-height: 1.5;
+        }
+
+        .container {
+            max-width: 1320px;
+            margin: 0 auto;
+        }
+
+        header {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 16px;
+            margin-bottom: 28px;
+            padding-bottom: 18px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        h1 {
+            margin: 0 0 6px;
+            font-size: 1.65rem;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+        }
+
+        .subtitle {
+            margin: 0;
+            font-size: 0.95rem;
+            color: var(--muted);
+        }
+
+        .actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        button {
+            appearance: none;
+            border: 1px solid var(--border);
+            background: var(--btn-bg);
+            color: var(--text);
+            padding: 9px 14px;
+            border-radius: 8px;
+            font-size: 0.88rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.15s ease;
+        }
+
+        button:hover {
+            background: var(--btn-hover);
+        }
+
+        .slide-card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 24px 28px 28px;
+            margin-bottom: 28px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.16);
+            page-break-inside: avoid;
+        }
+
+        .card-header {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: baseline;
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 3px 10px;
+            border-radius: 999px;
+            background: var(--badge-bg);
+            color: var(--accent);
+            font-size: 0.78rem;
+            font-weight: 700;
+            letter-spacing: 0.03em;
+            text-transform: uppercase;
+        }
+
+        h2 {
+            margin: 0;
+            font-size: 1.2rem;
+            font-weight: 650;
+        }
+
+        .card-desc {
+            margin: 4px 0 16px;
+            color: var(--muted);
+            font-size: 0.9rem;
+        }
+
+        .diagram-wrap {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow-x: auto;
+            padding: 8px 4px;
+            min-height: 260px;
+        }
+
+        .mermaid {
+            width: 100%;
+            display: flex;
+            justify-content: center;
+        }
+
+        .mermaid svg {
+            max-width: 100%;
+            height: auto;
+        }
+
+        @media print {
+            body {
+                padding: 0;
+                background: #ffffff;
+            }
+            .actions {
+                display: none;
+            }
+            .slide-card {
+                box-shadow: none;
+                margin-bottom: 18px;
+                break-inside: avoid;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div>
+                <h1>Arquitetura do Projeto — Sistema Planetário Procedural</h1>
+                <p class="subtitle">Unity (URP) · Diagramas fiéis ao código na branch <code>Final-Organizado</code> para apresentação e captura de ecrã</p>
+            </div>
+            <div class="actions">
+                <button id="toggleThemeBtn" type="button">Alternar tema (Claro / Escuro)</button>
+            </div>
+        </header>
+
+        <section class="slide-card">
+            <div class="card-header">
+                <span class="badge">Diagrama 1</span>
+                <h2>Arquitetura Macro (Top-Down)</h2>
+            </div>
+            <p class="card-desc">Organização dos cinco módulos principais em <code>Assets/Scripts/</code> e <code>Assets/Art/Shaders/</code> e respetivas dependências.</p>
+            <div class="diagram-wrap">
+                <pre class="mermaid">
+flowchart TD
+    subgraph CORE["Core e UI"]
+        GF["GestorFases\n(alterna Fase 1 / Fase 2)"]
+        CAM["CameraController\n(câmara orbital livre)"]
+        UI["RadialLayout + SliderValueDisplay\n(disposição em arco e HUD)"]
+        SUI["SimulacaoUI\n(controlo Fase 1)"]
+    end
+
+    subgraph MOTORES["Motores L-System"]
+        LS1["LSystem\n(derivação determinística)"]
+        CFG["ConfiguracaoFase2\n(parser físico e regras)"]
+        LS2["LSystemEstocastico\n(sorteio por peso + RNG)"]
+    end
+
+    subgraph INTERP["Interpretadores"]
+        INT1["Interpretador\n(tokens -> Passo)"]
+        TR["Transicoes\n(interpolação entre passos)"]
+        INT2["InterpretadorFase2\n(tartaruga 3D -> PassoCena)"]
+    end
+
+    subgraph FASE2["Simulação Fase 2 e Nave"]
+        SF2["SimulacaoFase2\n(orquestrador Fase 2)"]
+        ANIM["AnimadorOrbitalFase2\n(órbitas e rotação por linhagem)"]
+        ILUM["IluminacaoSistemaFase2\n(luz única da estrela)"]
+        LIN["LinhasOrbitaFase2\n(LineRenderer das órbitas)"]
+        NAVE["NaveEspacialFase2\n(física gravitacional e colisão)"]
+    end
+
+    subgraph VISUAIS["Biblioteca Visual e Shader"]
+        CORPOS["Corpos Celestes\n(Nuvem, ProtoEstrela, Estrela,\nDisco, Anel, Planetesimal,\nProtoPlaneta, Planeta, Lua)"]
+        AUX["Auxiliares\n(Orbita, Transicionavel,\nTexturas, VisualUtils)"]
+        SH["Atmosfera.shader\n(Fresnel aditivo em URP)"]
+    end
+
+    GF --> SUI
+    GF --> SF2
+    GF --> NAVE
+    SUI --> LS1
+    SUI --> INT1
+    SUI --> TR
+    TR --> INT1
+
+    SF2 --> CFG
+    SF2 --> LS2
+    LS2 --> CFG
+    SF2 --> INT2
+    SF2 --> ANIM
+    SF2 --> ILUM
+    SF2 --> LIN
+    SF2 --> NAVE
+
+    NAVE -. "alterna (tecla V)" .-> CAM
+    ILUM --> CORPOS
+    INT1 --> CORPOS
+    INT1 --> AUX
+    INT2 --> CORPOS
+    NAVE --> AUX
+    CORPOS --> AUX
+    CORPOS --> SH
+                </pre>
+            </div>
+        </section>
+
+        <section class="slide-card">
+            <div class="card-header">
+                <span class="badge">Diagrama 2</span>
+                <h2>Pipeline de Execução (Fase 1 vs. Fase 2)</h2>
+            </div>
+            <p class="card-desc">Fluxo de dados desde os ficheiros de configuração em <code>Assets/Config/</code> até à construção, iluminação e animação na cena.</p>
+            <div class="diagram-wrap">
+                <pre class="mermaid">
+flowchart LR
+    subgraph F1["Fase 1 — L-System Determinístico"]
+        direction LR
+        TXT1["Assets/Config/\nPlanetSystem.txt"] --> M1["LSystem\nCarregarFicheiro / AvancarPasso"]
+        M1 --> I1["Interpretador\nConstruirPasso(palavra, radius)"]
+        I1 --> T1["Transicoes\nIniciarTransicaoComMapa"]
+        T1 --> R1["Cena 3D Fase 1\n(Orbita + Transicionavel)"]
+    end
+
+    subgraph F2["Fase 2 — L-System Estocástico e Física"]
+        direction LR
+        TXT2["Assets/Config/\n1 / 2 / 3ConfigFase2.txt"] --> P2["ConfiguracaoFase2\nCarregarTexto"]
+        P2 --> M2["LSystemEstocastico\nAvancarPasso / SortearPorPeso"]
+        M2 --> I2["InterpretadorFase2\nConstruirPasso -> PassoCena"]
+        I2 --> A2["AnimadorOrbitalFase2\nRegistarPasso / Update"]
+        I2 --> L2["IluminacaoSistemaFase2\nAjustarParaPasso"]
+        I2 --> O2["LinhasOrbitaFase2\nCriarParaPasso"]
+        I2 --> N2["NaveEspacialFase2\nDefinirCorposAtratores"]
+    end
+                </pre>
+            </div>
+        </section>
+
+        <section class="slide-card">
+            <div class="card-header">
+                <span class="badge">Diagrama 3</span>
+                <h2>Grafo de Cena e Hierarquia de Referenciais (Tartaruga 3D)</h2>
+            </div>
+            <p class="card-desc">Hierarquia gerada por <code>InterpretadorFase2.ConstruirPasso</code>: o referencial empilhado por <code>[_ ... _]</code> liga-se a <code>pivotOrbita</code> para acompanhar a órbita sem herdar a rotação própria do planeta.</p>
+            <div class="diagram-wrap">
+                <pre class="mermaid">
+flowchart TD
+    RAIZ["Passo_F2_k\n(Referencial Global)"]
+    NV["Nv_n\n(Nuvem: Bruma + Po)"]
+    EST["Ea_n / Eb_n\n(Estrela / ProtoEstrela +\nCorpoEstelarInfo + Point Light)"]
+    G1["G1_n / R1_n\n(Disco / Anel no plano h, l)"]
+
+    PIV_P["Orbita_Pa_n\n(Pivot rotativo em Y — órbita beta)"]
+    CORPO_P["Pa_n\n(CorpoEstelarInfo + rotação alfa)"]
+    VIS_P["Visual\n(Planeta: Superficie, Nuvens,\nAtmosfera com Atmosfera.shader)"]
+
+    REF["Referencial_n\n(empilhado via [_ ... _],\nfilho de pivotOrbita)"]
+    PIV_L["Orbita_La_n\n(Pivot rotativo em Y)"]
+    CORPO_L["La_n\n(CorpoEstelarInfo)"]
+    VIS_L["Visual\n(Lua: Superficie)"]
+    ANEL_L["R1_n\n(Anel local ao planeta)"]
+
+    RAIZ --> NV
+    RAIZ --> EST
+    RAIZ --> G1
+    RAIZ --> PIV_P
+    PIV_P --> CORPO_P
+    CORPO_P --> VIS_P
+    PIV_P --> REF
+    REF --> PIV_L
+    PIV_L --> CORPO_L
+    CORPO_L --> VIS_L
+    REF --> ANEL_L
+                </pre>
+            </div>
+        </section>
+
+        <section class="slide-card">
+            <div class="card-header">
+                <span class="badge">Diagrama 4</span>
+                <h2>Ciclo da Nave Espacial (Fase 2 — NaveEspacialFase2)</h2>
+            </div>
+            <p class="card-desc">Separação entre integração física (<code>FixedUpdate</code>), controlo e efeitos (<code>Update</code>), câmara de perseguição (<code>LateUpdate</code>) e telemetria (<code>OnGUI</code> / <code>hudText</code>).</p>
+            <div class="diagram-wrap">
+                <pre class="mermaid">
+flowchart TD
+    subgraph FIX["FixedUpdate (Física a passo fixo)"]
+        INP["LerForcaPropulsao\n(W / S / Space / C)"]
+        GRAV["CalcularForcaGravitacionalTotal\n(F = G * m_nave * m_corpo / r^2)"]
+        INTG["Euler Semi-Implícito\n(atualiza velocidade e position)"]
+        COL{"ResolverColisoes\n(dist menor que raio + margem)?"}
+        RES["BloquearEDeslizar / Ressaltar\n(corrige posição e velocidade)"]
+        EXP["Explodir + CriarExplosao\n(partículas, luz, ReiniciarEstado)"]
+
+        INP --> INTG
+        GRAV --> INTG
+        INTG --> COL
+        COL -- "Estrela ou explodir ativo" --> EXP
+        COL -- "Modo deslizar / ressaltar" --> RES
+    end
+
+    subgraph UPD["Update (Controlo e Efeitos)"]
+        ROT["Rotação local\n(A/D yaw, R/F pitch, Q/E roll)"]
+        AT["Atalhos de teclado\n(V câmara, N reiniciar, X travar)"]
+        EFE["AtualizarEfeitos\n(chamas, luzes bombordo/estibordo,\nSetaGravidade)"]
+        ROT --> EFE
+        AT --> EFE
+    end
+
+    subgraph CAM["LateUpdate e HUD"]
+        PER["Câmara de perseguição\n(Lerp/Slerp, desativa CameraController)"]
+        HUD["OnGUI / hudText\n(Velocidade, |g|, corpoMaisForte, Massa)"]
+    end
+                </pre>
+            </div>
+        </section>
+    </div>
+
+    <script type="module">
+        import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
+
+        const blocks = Array.from(document.querySelectorAll(".mermaid"));
+        const sources = blocks.map((el) => el.textContent.trim());
+
+        async function renderAll(themeName) {
+            mermaid.initialize({
+                startOnLoad: false,
+                theme: themeName === "light" ? "default" : "dark",
+                securityLevel: "loose",
+                flowchart: {
+                    useMaxWidth: true,
+                    htmlLabels: false,
+                    curve: "basis",
+                    padding: 14
+                }
+            });
+
+            blocks.forEach((el, idx) => {
+                el.removeAttribute("data-processed");
+                el.textContent = sources[idx];
+            });
+
+            await mermaid.run({ nodes: blocks });
+        }
+
+        await renderAll(document.documentElement.getAttribute("data-theme"));
+
+        document.getElementById("toggleThemeBtn").addEventListener("click", async () => {
+            const html = document.documentElement;
+            const next = html.getAttribute("data-theme") === "dark" ? "light" : "dark";
+            html.setAttribute("data-theme", next);
+            await renderAll(next);
+        });
+    </script>
+</body>
+</html>
