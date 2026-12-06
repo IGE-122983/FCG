@@ -58,7 +58,7 @@ namespace SistemaPlanetario
             if (hudNaveObjeto != null) hudNaveObjeto.SetActive(emFase2);
 
             if (textoBotaoFase != null)
-                textoBotaoFase.text = emFase2 ? "Modo: Fase 2  (Mudar p/ Fase 1)" : "Modo: Fase 1  (Mudar p/ Fase 2)";
+                textoBotaoFase.text = emFase2 ? "Fase 2" : "Fase 1";
         }
     }
 }

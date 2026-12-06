@@ -2,7 +2,6 @@ using System.Collections;
 using UnityEngine;
 using UnityEngine.UI;
 
-// Controla a interface e a execução passo a passo do L-System na Fase 1.
 [RequireComponent(typeof(Interpretador))]
 [RequireComponent(typeof(Transicoes))]
 public class SimulacaoUI : MonoBehaviour
@@ -25,6 +24,9 @@ public class SimulacaoUI : MonoBehaviour
     [SerializeField] private TMPro.TMP_Text statusText;
     [SerializeField] private TMPro.TMP_Text currentWordText;
     [SerializeField] private Button nextButton;
+    [SerializeField] private Button previousButton;
+    [SerializeField] private Button playButton;
+    [SerializeField] private Button resetButton;
 
     private float radius = 3f;
     private LSystem motor = new LSystem();
@@ -44,6 +46,13 @@ public class SimulacaoUI : MonoBehaviour
     {
         if (radiusSlider != null)
             radiusSlider.onValueChanged.AddListener(OnRadiusChanged);
+
+        // Atualiza a UI caso o objeto seja reativado pelo GestorFases
+        if (!string.IsNullOrEmpty(motor.Axiom))
+        {
+            UpdateEvolutionInfo();
+            DrawCurrentStep();
+        }
     }
 
     void Start()
@@ -67,10 +76,26 @@ public class SimulacaoUI : MonoBehaviour
     {
         if (radiusSlider != null)
             radiusSlider.onValueChanged.RemoveListener(OnRadiusChanged);
+
+        if (isPlaying && playCoroutine != null)
+        {
+            StopCoroutine(playCoroutine);
+            isPlaying = false;
+            playCoroutine = null;
+        }
+
+        if (transicoes != null)
+            transicoes.TerminarTransicao();
+
+        if (interpretador != null)
+            interpretador.LimparPassos();
     }
 
     public void PlaySystem()
     {
+        if (!gameObject.activeInHierarchy)
+            return;
+
         if (isPlaying)
         {
             StopCoroutine(playCoroutine);
@@ -103,7 +128,7 @@ public class SimulacaoUI : MonoBehaviour
 
     public void ResetSystem()
     {
-        if (isPlaying)
+        if (isPlaying && playCoroutine != null)
         {
             StopCoroutine(playCoroutine);
             isPlaying = false;
@@ -126,8 +151,25 @@ public class SimulacaoUI : MonoBehaviour
         if (currentWordText != null && motor.History.Count > 0)
             currentWordText.text = motor.PalavraAtual;
 
-        if (nextButton != null)
-            nextButton.interactable = !motor.Terminou;
+        // Desativa Next e Play no fim da evolução
+        AtualizarEstadoBotao(nextButton, !motor.Terminou);
+        AtualizarEstadoBotao(playButton, !motor.Terminou);
+
+        // Desativa Previous e Reset no início (Passo 0)
+        AtualizarEstadoBotao(previousButton, motor.CurrentStep > 0);
+        AtualizarEstadoBotao(resetButton, motor.CurrentStep > 0);
+    }
+
+    private static void AtualizarEstadoBotao(Button botao, bool ativo)
+    {
+        if (botao == null) return;
+
+        botao.interactable = ativo;
+
+        // Garante que não fica nenhum CanvasGroup a tornar o botão transparente
+        CanvasGroup cg = botao.GetComponent<CanvasGroup>();
+        if (cg != null)
+            Destroy(cg);
     }
 
     private void OnRadiusChanged(float value)
@@ -165,7 +207,6 @@ public class SimulacaoUI : MonoBehaviour
         return true;
     }
 
-    // Desenha a etapa atual de uma vez, sem animação (início, Reset, slider do raio)
     private void DrawCurrentStep()
     {
         transicoes.TerminarTransicao();
