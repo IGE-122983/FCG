@@ -43,89 +43,79 @@
     <UnityVersion>6000.6.4f1</UnityVersion>
   </PropertyGroup>
   <ItemGroup>
-    <Analyzer Include="C:\Users\maria\.vscode\extensions\visualstudiotoolsforunity.vstuc-1.3.2\Analyzers\Microsoft.Unity.Analyzers.dll" />
     <Analyzer Include="C:\Program Files\Unity\Hub\Editor\6000.6.4f1\Editor\Data\Tools\BuildPipeline\Unity.SourceGenerators\Unity.SourceGenerators.dll" />
     <Analyzer Include="C:\Program Files\Unity\Hub\Editor\6000.6.4f1\Editor\Data\Tools\BuildPipeline\Unity.SourceGenerators\Unity.Properties.SourceGenerator.dll" />
     <Analyzer Include="C:\Program Files\Unity\Hub\Editor\6000.6.4f1\Editor\Data\Tools\BuildPipeline\Unity.SourceGenerators\Unity.UIToolkit.SourceGenerator.dll" />
     <Analyzer Include="C:\Program Files\Unity\Hub\Editor\6000.6.4f1\Editor\Data\Tools\BuildPipeline\Unity.Analyzers.Common\Unity.Analyzers.Common.dll" />
     <Analyzer Include="C:\Program Files\Unity\Hub\Editor\6000.6.4f1\Editor\Data\Tools\BuildPipeline\Unity.Analyzers.LongLiving\Unity.Analyzers.LongLiving.dll" />
-    <Analyzer Include="C:\Users\maria\FCG\Library\PackageCache\com.unity.ai.inference@9a123aee5df7\Runtime\Core\SourceGenerator\SourceGenerators.dll" />
-    <Analyzer Include="C:\Users\maria\FCG\Library\PackageCache\com.unity.dt.app-ui@9d0f103f520a\Runtime\SourceGenerators\netstandard2.0\EnumToLowerCase.dll" />
-    <Analyzer Include="C:\Users\maria\FCG\Library\PackageCache\com.unity.pipeline@f311b58065e4\Runtime\Analyzers\IlInterpreterAnalyzer.dll" />
-    <Analyzer Include="C:\Users\maria\FCG\Library\PackageCache\com.unity.dt.app-ui@9d0f103f520a\Runtime\MVVM\SourceGenerators\netstandard2.0\MVVMSourceGenerators.dll" />
+    <Analyzer Include="C:\Users\tiago\Projects\FCG\Library\PackageCache\com.unity.ai.inference@9a123aee5df7\Runtime\Core\SourceGenerator\SourceGenerators.dll" />
+    <Analyzer Include="C:\Users\tiago\Projects\FCG\Library\PackageCache\com.unity.dt.app-ui@9d0f103f520a\Runtime\SourceGenerators\netstandard2.0\EnumToLowerCase.dll" />
+    <Analyzer Include="C:\Users\tiago\Projects\FCG\Library\PackageCache\com.unity.pipeline@f311b58065e4\Runtime\Analyzers\IlInterpreterAnalyzer.dll" />
+    <Analyzer Include="C:\Users\tiago\Projects\FCG\Library\PackageCache\com.unity.dt.app-ui@9d0f103f520a\Runtime\MVVM\SourceGenerators\netstandard2.0\MVVMSourceGenerators.dll" />
     <Analyzer Include="C:\Program Files\Unity\Hub\Editor\6000.6.4f1\Editor\Data\BCLExtensions\TargetingPacks\netstandard2.1\analyzers\dotnet\roslyn4.0\cs\Microsoft.Extensions.Logging.Generators.dll" />
     <Analyzer Include="C:\Program Files\Unity\Hub\Editor\6000.6.4f1\Editor\Data\BCLExtensions\TargetingPacks\netstandard2.1\analyzers\dotnet\roslyn4.0\cs\System.Text.Json.SourceGeneration.dll" />
   </ItemGroup>
   <ItemGroup>
     <Compile Include="Assets\Scripts\Visuals\Estrela.cs" />
-    <Compile Include="Assets\Scripts\AnimadorOrbitalFase2.cs" />
+    <Compile Include="Assets\Scripts\Fase2\AnimadorOrbitalFase2.cs" />
+    <Compile Include="Assets\Scripts\Fase1\LSystem.cs" />
     <Compile Include="Assets\Scripts\Visuals\Orbita.cs" />
-    <Compile Include="Assets\Scripts\SliderValueDisplay.cs" />
-    <Compile Include="Assets\Scripts\SimulacaoFase2.cs" />
+    <Compile Include="Assets\Scripts\Fase2\NaveEspacialFase2.cs" />
+    <Compile Include="Assets\Scripts\Fase2\SimulacaoFase2.cs" />
     <Compile Include="Assets\Scripts\Visuals\Nuvem.cs" />
     <Compile Include="Assets\Scripts\Visuals\Anel.cs" />
+    <Compile Include="Assets\Scripts\UI\SliderValueDisplay.cs" />
     <Compile Include="Assets\Scripts\Visuals\Disco.cs" />
-    <Compile Include="Assets\Scripts\LinhasOrbitaFase2.cs" />
+    <Compile Include="Assets\Scripts\Fase2\LinhasOrbitaFase2.cs" />
     <Compile Include="Assets\Scripts\Visuals\Texturas.cs" />
     <Compile Include="Assets\Scripts\Visuals\Lua.cs" />
-    <Compile Include="Assets\TutorialInfo\Readme.cs" />
-    <Compile Include="Assets\Scripts\IluminacaoSistemaFase2.cs" />
-    <Compile Include="Assets\Scripts\LSystemEstocastico.cs" />
+    <Compile Include="Assets\Scripts\Fase1\Interpretador.cs" />
     <Compile Include="Assets\Scripts\Visuals\Planetesimal.cs" />
-    <Compile Include="Assets\Stagit\SkyboxEarthPlanets\script\skyboxspace_demo_v1.cs" />
-    <Compile Include="Assets\Scripts\InterpretadorFase2.cs" />
-    <Compile Include="Assets\Scripts\RadialLayout.cs" />
-    <Compile Include="Assets\Scripts\SimulacaoUI.cs" />
+    <Compile Include="Assets\Scripts\Fase2\ConfiguracaoFase2.cs" />
+    <Compile Include="Assets\Scripts\UI\RadialLayout.cs" />
     <Compile Include="Assets\Scripts\Visuals\ProtoEstrela.cs" />
-    <Compile Include="Assets\Scripts\Interpretador.cs" />
-    <Compile Include="Assets\Stagit\SkyboxEarthPlanets\script\skyboxspace_mouselook_v1.cs" />
-    <Compile Include="Assets\Scripts\NaveEspacialFase2.cs" />
+    <Compile Include="Assets\Scripts\Core\GestorFases.cs" />
     <Compile Include="Assets\Scripts\Visuals\Transicionavel.cs" />
-    <Compile Include="Assets\Scripts\ConfiguracaoFase2.cs" />
-    <Compile Include="Assets\Scripts\LSystem.cs" />
-    <Compile Include="Assets\Scripts\Transicoes.cs" />
+    <Compile Include="Assets\Scripts\Fase2\LSystemEstocastico.cs" />
+    <Compile Include="Assets\Scripts\Fase1\Transicoes.cs" />
     <Compile Include="Assets\Scripts\Visuals\ProtoPlaneta.cs" />
     <Compile Include="Assets\Scripts\Visuals\VisualUtils.cs" />
-    <Compile Include="Assets\GalaxyBox1\examplescene.cs" />
-    <Compile Include="Assets\Scripts\GestorFases.cs" />
-    <Compile Include="Assets\Scripts\CameraController.cs" />
+    <Compile Include="Assets\Scripts\Fase1\SimulacaoUI.cs" />
+    <Compile Include="Assets\Scripts\Core\CameraController.cs" />
+    <Compile Include="Assets\Scripts\Fase2\IluminacaoSistemaFase2.cs" />
+    <Compile Include="Assets\Scripts\Fase2\InterpretadorFase2.cs" />
     <Compile Include="Assets\Scripts\Visuals\Planeta.cs" />
   </ItemGroup>
   <ItemGroup>
     <None Include="Assets\TextMesh Pro\Shaders\TMPro.cginc" />
-    <None Include="Assets\Resources\PlanetSystem.txt" />
+    <None Include="Assets\Config\PlanetSystem.txt" />
     <None Include="Assets\TextMesh Pro\Shaders\TMP_SDF-Mobile Overlay.shader" />
     <None Include="Assets\TextMesh Pro\Shaders\TMP_SDF-Mobile-2-Pass.shader" />
     <None Include="Assets\TextMesh Pro\Shaders\TMP_Bitmap.shader" />
-    <None Include="Assets\TutorialInfo\StyleSheets\ReadmeEditor.uss" />
     <None Include="Assets\TextMesh Pro\Shaders\TMPro_Mobile.cginc" />
     <None Include="Assets\TextMesh Pro\Shaders\TMP_SDF SSD.shader" />
-    <None Include="Assets\Stagit\SkyboxEarthPlanets\readme.txt" />
     <None Include="Assets\TextMesh Pro\Shaders\TMP_SDF-Surface-Mobile.shader" />
     <None Include="Assets\TextMesh Pro\Shaders\TMP_SDF SpaceWarp.shader" />
-    <None Include="Assets\GalaxyBox1\instructions.txt" />
     <None Include="Assets\TextMesh Pro\Shaders\SDFFunctions.hlsl" />
-    <None Include="Assets\Resources\2ConfigFase2.txt" />
+    <None Include="Assets\Config\2ConfigFase2.txt" />
     <None Include="Assets\TextMesh Pro\Shaders\TMP_SDF-Surface.shader" />
     <None Include="Assets\TextMesh Pro\Shaders\TMP_Bitmap-Custom-Atlas.shader" />
     <None Include="Assets\TextMesh Pro\Shaders\TMP_SDF.shader" />
-    <None Include="Assets\Resources\1ConfigFase2.txt" />
+    <None Include="Assets\Config\1ConfigFase2.txt" />
     <None Include="Assets\TextMesh Pro\Shaders\TMP_SDF-Mobile SSD.shader" />
     <None Include="Assets\TextMesh Pro\Resources\LineBreaking Leading Characters.txt" />
     <None Include="Assets\TextMesh Pro\Shaders\TMPro_Properties.cginc" />
-    <None Include="Assets\TutorialInfo\StyleSheets\ReadmeEditorLight.uss" />
     <None Include="Assets\TextMesh Pro\Shaders\TMPro_Surface.cginc" />
     <None Include="Assets\TextMesh Pro\Shaders\TMP_SDF-Mobile SpaceWarp.shader" />
     <None Include="Assets\TextMesh Pro\Resources\LineBreaking Following Characters.txt" />
-    <None Include="Assets\Scripts\Visuals\Atmosfera.shader" />
+    <None Include="Assets\Art\Shaders\Atmosfera.shader" />
     <None Include="Assets\TextMesh Pro\Shaders\TMP_SDF SSD SpaceWarp.shader" />
     <None Include="Assets\TextMesh Pro\Shaders\TMP_SDF-Mobile Masking.shader" />
-    <None Include="Assets\Resources\3ConfigFase2.txt" />
+    <None Include="Assets\Config\3ConfigFase2.txt" />
     <None Include="Assets\TextMesh Pro\Shaders\TMP_SDF Overlay.shader" />
     <None Include="Assets\TextMesh Pro\Shaders\TMP_Bitmap-Mobile.shader" />
     <None Include="Assets\TextMesh Pro\Fonts\LiberationSans - OFL.txt" />
     <None Include="Assets\TextMesh Pro\Shaders\TMP_SDF-Mobile.shader" />
-    <None Include="Assets\TutorialInfo\StyleSheets\ReadmeEditorDark.uss" />
     <None Include="Assets\TextMesh Pro\Shaders\TMP_SDF-Mobile SSD SpaceWarp.shader" />
     <None Include="Assets\TextMesh Pro\Shaders\TMP_Sprite.shader" />
   </ItemGroup>
@@ -784,14 +774,6 @@
     </Reference>
     <Reference Include="UnityPipeline.Microsoft.CodeAnalysis">
       <HintPath>Library\PackageCache\com.unity.pipeline@f311b58065e4\Runtime\Plugins\CodeAnalysis\UnityPipeline.Microsoft.CodeAnalysis.dll</HintPath>
-      <Private>False</Private>
-    </Reference>
-    <Reference Include="Unity.Android.Types">
-      <HintPath>C:\Program Files\Unity\Hub\Editor\6000.6.4f1\Editor\Data\PlaybackEngines\AndroidPlayer\Unity.Android.Types.dll</HintPath>
-      <Private>False</Private>
-    </Reference>
-    <Reference Include="Unity.Android.Gradle">
-      <HintPath>C:\Program Files\Unity\Hub\Editor\6000.6.4f1\Editor\Data\PlaybackEngines\AndroidPlayer\Unity.Android.Gradle.dll</HintPath>
       <Private>False</Private>
     </Reference>
     <Reference Include="netstandard">
