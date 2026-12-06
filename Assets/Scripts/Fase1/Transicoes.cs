@@ -7,7 +7,7 @@ using UnityEngine;
 public class Transicoes : MonoBehaviour
 {
     private Coroutine transicao;
-    private Interpretador.Passo transDe, transPara; // Passo k e passo k+1
+    private Interpretador.Passo transDe, transPara;   // Passo k e passo k+1
     private bool transFrente;                         // true = k -> k+1, false = k+1 -> k
     private List<int>[] transFilhos;                  // Para cada elemento de transDe, índices dos filhos em transPara
 
