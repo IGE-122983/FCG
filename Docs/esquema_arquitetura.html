@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="pt-PT" data-theme="light">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Esquemas Essenciais — Sistema Planetário (FCG)</title>
+    <style>
+        :root {
+            --bg: #f1f5f9;
+            --slide: #ffffff;
+            --box: #f8fafc;
+            --border: #cbd5e1;
+            --text: #0f172a;
+            --muted: #475569;
+            --arrow: #64748b;
+            --blue-bg: #eff6ff;
+            --blue-bd: #2563eb;
+            --purple-bg: #f5f3ff;
+            --purple-bd: #7c3aed;
+            --teal-bg: #f0fdfa;
+            --teal-bd: #0d9488;
+            --amber-bg: #fffbeb;
+            --amber-bd: #d97706;
+            --pink-bg: #fdf2f8;
+            --pink-bd: #db2777;
+        }
+
+        html[data-theme="dark"] {
+            --bg: #0b1120;
+            --slide: #111827;
+            --box: #1e293b;
+            --border: #334155;
+            --text: #f8fafc;
+            --muted: #94a3b8;
+            --arrow: #94a3b8;
+            --blue-bg: #172554;
+            --blue-bd: #60a5fa;
+            --purple-bg: #2e1065;
+            --purple-bd: #a78bfa;
+            --teal-bg: #134e4a;
+            --teal-bd: #2dd4bf;
+            --amber-bg: #451a03;
+            --amber-bd: #fbbf24;
+            --pink-bg: #500724;
+            --pink-bd: #f472b6;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            padding: 32px 20px 64px;
+            font-family: "Segoe UI", Inter, system-ui, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+        }
+
+        .wrap {
+            max-width: 1120px;
+            margin: 0 auto;
+        }
+
+        .topbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 16px;
+            margin-bottom: 28px;
+        }
+
+        .topbar h1 {
+            margin: 0;
+            font-size: 1.5rem;
+        }
+
+        button {
+            border: 1px solid var(--border);
+            background: var(--slide);
+            color: var(--text);
+            padding: 10px 16px;
+            border-radius: 10px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        /* Cada secção tem proporção limpa de diapositivo */
+        .slide {
+            background: var(--slide);
+            border: 1px solid var(--border);
+            border-radius: 18px;
+            padding: 32px 36px;
+            margin-bottom: 32px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.06);
+        }
+
+        .tag {
+            display: inline-block;
+            font-size: 0.78rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: var(--blue-bd);
+            margin-bottom: 6px;
+        }
+
+        .slide h2 {
+            margin: 0 0 6px;
+            font-size: 1.45rem;
+        }
+
+        .lead {
+            margin: 0 0 28px;
+            color: var(--muted);
+            font-size: 0.98rem;
+        }
+
+        /* Caixas dos esquemas */
+        .card {
+            background: var(--box);
+            border: 2px solid var(--border);
+            border-radius: 14px;
+            padding: 18px 20px;
+            text-align: center;
+        }
+
+        .card h3 {
+            margin: 0 0 6px;
+            font-size: 1.08rem;
+        }
+
+        .card p {
+            margin: 0;
+            font-size: 0.92rem;
+            color: var(--muted);
+            line-height: 1.45;
+        }
+
+        .card .files {
+            display: inline-block;
+            margin-top: 10px;
+            font-family: Consolas, monospace;
+            font-size: 0.8rem;
+            padding: 3px 8px;
+            border-radius: 6px;
+            background: rgba(148, 163, 184, 0.16);
+            color: var(--text);
+        }
+
+        .blue {
+            background: var(--blue-bg);
+            border-color: var(--blue-bd);
+        }
+
+        .purple {
+            background: var(--purple-bg);
+            border-color: var(--purple-bd);
+        }
+
+        .teal {
+            background: var(--teal-bg);
+            border-color: var(--teal-bd);
+        }
+
+        .amber {
+            background: var(--amber-bg);
+            border-color: var(--amber-bd);
+        }
+
+        .pink {
+            background: var(--pink-bg);
+            border-color: var(--pink-bd);
+        }
+
+        /* Layouts simples */
+        .col {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        .row-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        .row-3 {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 18px;
+        }
+
+        .flow {
+            display: grid;
+            grid-template-columns: 1fr auto 1fr auto 1fr auto 1fr;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .arrow-down {
+            text-align: center;
+            font-size: 1.6rem;
+            font-weight: 700;
+            color: var(--arrow);
+            line-height: 1;
+        }
+
+        .arrow-right {
+            font-size: 1.7rem;
+            font-weight: 700;
+            color: var(--arrow);
+            text-align: center;
+        }
+
+        /* Árvore da hierarquia 3D */
+        .tree-level {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+
+        .tree-level .card {
+            min-width: 240px;
+            flex: 1;
+            max-width: 340px;
+        }
+
+        .note {
+            margin-top: 20px;
+            padding: 14px 18px;
+            border-radius: 10px;
+            background: var(--box);
+            border-left: 4px solid var(--teal-bd);
+            font-size: 0.92rem;
+            color: var(--text);
+        }
+
+        @media (max-width: 820px) {
+
+            .row-2,
+            .row-3,
+            .flow {
+                grid-template-columns: 1fr;
+            }
+
+            .arrow-right {
+                transform: rotate(90deg);
+            }
+        }
+
+        @media print {
+            body {
+                padding: 0;
+                background: #fff;
+            }
+
+            .topbar {
+                display: none;
+            }
+
+            .slide {
+                box-shadow: none;
+                break-inside: avoid;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="wrap">
+        <div class="topbar">
+            <h1>Esquemas Essenciais — Sistema Planetário (FCG)</h1>
+            <button id="themeBtn" type="button">Alternar Claro / Escuro</button>
+        </div>
+
+        <!-- ESQUEMA 1 -->
+        <section class="slide">
+            <span class="tag">Esquema 1 · Visão Geral</span>
+            <h2>Como o projeto está organizado (3 Camadas)</h2>
+            <p class="lead">A aplicação divide-se em controlo global, duas fases de simulação e uma camada visual
+                partilhada.</p>
+
+            <div class="col">
+                <div class="card blue">
+                    <h3>1. Controlo Global, Câmara e UI</h3>
+                    <p>Alterna entre Fase 1 e Fase 2, controla a câmara orbital e gere botões e sliders.</p>
+                    <span class="files">GestorFases · CameraController · UI</span>
+                </div>
+
+                <div class="arrow-down">↓</div>
+
+                <div class="row-2">
+                    <div class="card purple">
+                        <h3>2A. Fase 1 — Determinística</h3>
+                        <p>Regras fixas por passo e animações suaves de transição entre estados.</p>
+                        <span class="files">LSystem · Interpretador · Transicoes</span>
+                    </div>
+
+                    <div class="card amber">
+                        <h3>2B. Fase 2 — Estocástica e Física</h3>
+                        <p>Regras com pesos aleatórios, tartaruga 3D, órbitas, iluminação e nave com gravidade.</p>
+                        <span class="files">LSystemEstocastico · InterpretadorFase2 · NaveEspacialFase2</span>
+                    </div>
+                </div>
+
+                <div class="arrow-down">↓</div>
+
+                <div class="card pink">
+                    <h3>3. Biblioteca Visual Procedural (Partilhada)</h3>
+                    <p>Gera em runtime todos os corpos celestes, texturas 2D, partículas, rochas e atmosfera Fresnel.
+                    </p>
+                    <span class="files">Visuals/* · Texturas · Atmosfera.shader</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- ESQUEMA 2 -->
+        <section class="slide">
+            <span class="tag">Esquema 2 · Fluxo de Dados</span>
+            <h2>Do ficheiro de configuração até à cena 3D</h2>
+            <p class="lead">Cada passo de evolução segue sempre a mesma sequência de 4 etapas.</p>
+
+            <div class="flow">
+                <div class="card">
+                    <h3>1. Ficheiro .txt</h3>
+                    <p>Define axioma, regras e parâmetros físicos.</p>
+                    <span class="files">Assets/Config/</span>
+                </div>
+
+                <div class="arrow-right">→</div>
+
+                <div class="card purple">
+                    <h3>2. Motor L-System</h3>
+                    <p>Aplica regras em paralelo e gera a nova palavra.</p>
+                    <span class="files">LSystem / Estocástico</span>
+                </div>
+
+                <div class="arrow-right">→</div>
+
+                <div class="card teal">
+                    <h3>3. Interpretador</h3>
+                    <p>Lê os símbolos e constrói a hierarquia 3D.</p>
+                    <span class="files">Pilha [ ] / Tartaruga 3D</span>
+                </div>
+
+                <div class="arrow-right">→</div>
+
+                <div class="card amber">
+                    <h3>4. Cena Animada</h3>
+                    <p>Transições (F1) ou Órbitas, Luz e Nave (F2).</p>
+                    <span class="files">Unity / URP</span>
+                </div>
+            </div>
+
+            <div class="note">
+                <strong>Diferença-chave:</strong> Na <strong>Fase 1</strong> o sistema é determinístico (sempre igual).
+                Na <strong>Fase 2</strong> as regras têm pesos sorteados com semente fixa (reprodutível ao
+                recuar/avançar).
+            </div>
+        </section>
+
+        <!-- ESQUEMA 3 -->
+        <section class="slide">
+            <span class="tag">Esquema 3 · Grafo de Cena (Scene Graph)</span>
+            <h2>Hierarquia de Referenciais na Fase 2</h2>
+            <p class="lead">Como a tartaruga 3D e a pilha <code>[_ _]</code> organizam pais e filhos no Unity.</p>
+
+            <div class="col">
+                <div class="tree-level">
+                    <div class="card blue">
+                        <h3>Raiz do Sistema</h3>
+                        <p>Origem global com a Estrela (fonte única de luz) e discos.</p>
+                    </div>
+                </div>
+
+                <div class="arrow-down">↓</div>
+
+                <div class="tree-level">
+                    <div class="card teal">
+                        <h3>Pivot de Órbita do Planeta</h3>
+                        <p>Roda em torno da estrela à velocidade orbital (β).</p>
+                    </div>
+                </div>
+
+                <div class="arrow-down">↓</div>
+
+                <div class="row-2">
+                    <div class="card pink">
+                        <h3>Planeta</h3>
+                        <p>Roda sobre o próprio eixo (α).<br />Contém superfície, nuvens e
+                            <code>Atmosfera.shader</code>.</p>
+                    </div>
+
+                    <div class="card purple">
+                        <h3>Referencial Local <code>[_ ... _]</code></h3>
+                        <p>Filho do Pivot de Órbita.<br />Contém as <strong>Luas</strong> e os <strong>Anéis</strong> do
+                            planeta.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="note">
+                <strong>Porquê ligar o Referencial ao Pivot e não ao Planeta?</strong> Assim as luas e os anéis
+                acompanham a translação do planeta à volta da estrela, sem rodarem à velocidade de rotação própria do
+                planeta.
+            </div>
+        </section>
+
+        <!-- ESQUEMA 4 -->
+        <section class="slide">
+            <span class="tag">Esquema 4 · Física em Tempo Real</span>
+            <h2>Ciclo da Nave Espacial (Fase 2)</h2>
+            <p class="lead">Separação limpa entre física (passo fixo), controlo e visualização.</p>
+
+            <div class="flow">
+                <div class="card blue">
+                    <h3>1. Forças</h3>
+                    <p>Propulsão (teclado) + Gravidade de todos os corpos.<br /><code>F = G·m₁·m₂ / r²</code></p>
+                </div>
+
+                <div class="arrow-right">→</div>
+
+                <div class="card teal">
+                    <h3>2. Movimento</h3>
+                    <p>Integração de Euler atualiza velocidade e posição.</p>
+                    <span class="files">FixedUpdate</span>
+                </div>
+
+                <div class="arrow-right">→</div>
+
+                <div class="card amber">
+                    <h3>3. Colisões</h3>
+                    <p>Deslizar, ressaltar ou explodir e reiniciar.</p>
+                    <span class="files">ResolverColisoes</span>
+                </div>
+
+                <div class="arrow-right">→</div>
+
+                <div class="card pink">
+                    <h3>4. Câmara &amp; HUD</h3>
+                    <p>Câmara de perseguição (V), seta de gravidade e telemetria.</p>
+                    <span class="files">Update / LateUpdate</span>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <script>
+        document.getElementById("themeBtn").addEventListener("click", () => {
+            const html = document.documentElement;
+            html.setAttribute("data-theme", html.getAttribute("data-theme") === "light" ? "dark" : "light");
+        });
+    </script>
+</body>
+
+</html>
