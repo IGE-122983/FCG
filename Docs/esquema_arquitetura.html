@@ -1,38 +1,49 @@
 <!DOCTYPE html>
-<html lang="pt-PT" data-theme="dark">
+<html lang="pt-PT" data-theme="light">
 
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Esquema de Arquitetura — Sistema Planetário Procedural (FCG)</title>
+    <title>Esquemas Essenciais — Sistema Planetário (FCG)</title>
     <style>
         :root {
-            --bg: #080d1a;
-            --bg-accent: radial-gradient(circle at 15% 10%, rgba(56, 189, 248, 0.12), transparent 40%),
-                radial-gradient(circle at 85% 90%, rgba(168, 85, 247, 0.12), transparent 40%);
-            --card: #0f172a;
-            --card-inner: #111c33;
-            --border: rgba(148, 163, 184, 0.22);
-            --text: #f1f5f9;
-            --muted: #94a3b8;
-            --accent: #38bdf8;
-            --badge-bg: rgba(56, 189, 248, 0.14);
-            --btn-bg: #1e293b;
-            --btn-hover: #334155;
-        }
-
-        html[data-theme="light"] {
             --bg: #f1f5f9;
-            --bg-accent: none;
-            --card: #ffffff;
-            --card-inner: #f8fafc;
+            --slide: #ffffff;
+            --box: #f8fafc;
             --border: #cbd5e1;
             --text: #0f172a;
             --muted: #475569;
-            --accent: #1d4ed8;
-            --badge-bg: rgba(29, 78, 216, 0.1);
-            --btn-bg: #e2e8f0;
-            --btn-hover: #cbd5e1;
+            --arrow: #64748b;
+            --blue-bg: #eff6ff;
+            --blue-bd: #2563eb;
+            --purple-bg: #f5f3ff;
+            --purple-bd: #7c3aed;
+            --teal-bg: #f0fdfa;
+            --teal-bd: #0d9488;
+            --amber-bg: #fffbeb;
+            --amber-bd: #d97706;
+            --pink-bg: #fdf2f8;
+            --pink-bd: #db2777;
+        }
+
+        html[data-theme="dark"] {
+            --bg: #0b1120;
+            --slide: #111827;
+            --box: #1e293b;
+            --border: #334155;
+            --text: #f8fafc;
+            --muted: #94a3b8;
+            --arrow: #94a3b8;
+            --blue-bg: #172554;
+            --blue-bd: #60a5fa;
+            --purple-bg: #2e1065;
+            --purple-bd: #a78bfa;
+            --teal-bg: #134e4a;
+            --teal-bd: #2dd4bf;
+            --amber-bg: #451a03;
+            --amber-bd: #fbbf24;
+            --pink-bg: #500724;
+            --pink-bd: #f472b6;
         }
 
         * {
@@ -41,187 +52,218 @@
 
         body {
             margin: 0;
-            padding: 28px 24px 64px;
-            font-family: "Segoe UI", Inter, -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
-            background-color: var(--bg);
-            background-image: var(--bg-accent);
+            padding: 32px 20px 64px;
+            font-family: "Segoe UI", Inter, system-ui, sans-serif;
+            background: var(--bg);
             color: var(--text);
-            line-height: 1.5;
         }
 
-        .container {
-            max-width: 1400px;
+        .wrap {
+            max-width: 1120px;
             margin: 0 auto;
         }
 
-        header {
+        .topbar {
             display: flex;
-            flex-wrap: wrap;
             justify-content: space-between;
             align-items: center;
             gap: 16px;
             margin-bottom: 28px;
-            padding-bottom: 18px;
-            border-bottom: 1px solid var(--border);
         }
 
-        h1 {
-            margin: 0 0 6px;
-            font-size: 1.75rem;
-            font-weight: 700;
-            letter-spacing: -0.02em;
-        }
-
-        .subtitle {
+        .topbar h1 {
             margin: 0;
-            font-size: 0.95rem;
-            color: var(--muted);
-        }
-
-        .legend {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 10px;
-            margin-bottom: 24px;
-        }
-
-        .pill {
-            display: inline-flex;
-            align-items: center;
-            gap: 7px;
-            padding: 5px 12px;
-            border-radius: 999px;
-            font-size: 0.82rem;
-            font-weight: 600;
-            background: var(--card);
-            border: 1px solid var(--border);
-        }
-
-        .dot {
-            width: 10px;
-            height: 10px;
-            border-radius: 50%;
-            display: inline-block;
+            font-size: 1.5rem;
         }
 
         button {
-            appearance: none;
             border: 1px solid var(--border);
-            background: var(--btn-bg);
+            background: var(--slide);
             color: var(--text);
             padding: 10px 16px;
-            border-radius: 8px;
+            border-radius: 10px;
             font-size: 0.9rem;
             font-weight: 600;
             cursor: pointer;
-            transition: background 0.15s ease;
         }
 
-        button:hover {
-            background: var(--btn-hover);
-        }
-
-        .slide-card {
-            background: var(--card);
+        /* Cada secção tem proporção limpa de diapositivo */
+        .slide {
+            background: var(--slide);
             border: 1px solid var(--border);
-            border-radius: 16px;
-            padding: 26px 30px 30px;
+            border-radius: 18px;
+            padding: 32px 36px;
             margin-bottom: 32px;
-            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.22);
-            page-break-inside: avoid;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.06);
         }
 
-        .card-header {
-            display: flex;
-            flex-wrap: wrap;
-            align-items: center;
-            gap: 12px;
+        .tag {
+            display: inline-block;
+            font-size: 0.78rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: var(--blue-bd);
             margin-bottom: 6px;
         }
 
-        .badge {
-            display: inline-block;
-            padding: 4px 11px;
-            border-radius: 999px;
-            background: var(--badge-bg);
-            color: var(--accent);
-            font-size: 0.78rem;
-            font-weight: 700;
-            letter-spacing: 0.04em;
-            text-transform: uppercase;
+        .slide h2 {
+            margin: 0 0 6px;
+            font-size: 1.45rem;
         }
 
-        h2 {
-            margin: 0;
-            font-size: 1.3rem;
-            font-weight: 700;
-        }
-
-        .card-desc {
-            margin: 4px 0 20px;
+        .lead {
+            margin: 0 0 28px;
             color: var(--muted);
-            font-size: 0.94rem;
+            font-size: 0.98rem;
         }
 
-        .diagram-box {
-            background: var(--card-inner);
-            border: 1px solid var(--border);
-            border-radius: 12px;
-            padding: 20px 16px;
-            overflow-x: auto;
+        /* Caixas dos esquemas */
+        .card {
+            background: var(--box);
+            border: 2px solid var(--border);
+            border-radius: 14px;
+            padding: 18px 20px;
+            text-align: center;
         }
 
-        .diagram-stack {
+        .card h3 {
+            margin: 0 0 6px;
+            font-size: 1.08rem;
+        }
+
+        .card p {
+            margin: 0;
+            font-size: 0.92rem;
+            color: var(--muted);
+            line-height: 1.45;
+        }
+
+        .card .files {
+            display: inline-block;
+            margin-top: 10px;
+            font-family: Consolas, monospace;
+            font-size: 0.8rem;
+            padding: 3px 8px;
+            border-radius: 6px;
+            background: rgba(148, 163, 184, 0.16);
+            color: var(--text);
+        }
+
+        .blue {
+            background: var(--blue-bg);
+            border-color: var(--blue-bd);
+        }
+
+        .purple {
+            background: var(--purple-bg);
+            border-color: var(--purple-bd);
+        }
+
+        .teal {
+            background: var(--teal-bg);
+            border-color: var(--teal-bd);
+        }
+
+        .amber {
+            background: var(--amber-bg);
+            border-color: var(--amber-bd);
+        }
+
+        .pink {
+            background: var(--pink-bg);
+            border-color: var(--pink-bd);
+        }
+
+        /* Layouts simples */
+        .col {
             display: flex;
             flex-direction: column;
-            gap: 18px;
+            gap: 14px;
         }
 
-        .diagram-grid-2 {
+        .row-2 {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(460px, 1fr));
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        .row-3 {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
             gap: 18px;
         }
 
-        .sub-title {
-            font-size: 0.85rem;
-            font-weight: 700;
-            text-transform: uppercase;
-            letter-spacing: 0.05em;
-            color: var(--muted);
-            margin: 0 0 10px 4px;
+        .flow {
+            display: grid;
+            grid-template-columns: 1fr auto 1fr auto 1fr auto 1fr;
+            align-items: center;
+            gap: 12px;
         }
 
-        .mermaid {
+        .arrow-down {
+            text-align: center;
+            font-size: 1.6rem;
+            font-weight: 700;
+            color: var(--arrow);
+            line-height: 1;
+        }
+
+        .arrow-right {
+            font-size: 1.7rem;
+            font-weight: 700;
+            color: var(--arrow);
+            text-align: center;
+        }
+
+        /* Árvore da hierarquia 3D */
+        .tree-level {
             display: flex;
             justify-content: center;
-            width: 100%;
+            gap: 20px;
+            flex-wrap: wrap;
         }
 
-        .mermaid svg {
-            max-width: 100%;
-            height: auto;
+        .tree-level .card {
+            min-width: 240px;
+            flex: 1;
+            max-width: 340px;
         }
 
-        code {
-            font-family: "Cascadia Code", Consolas, monospace;
-            font-size: 0.88em;
-            padding: 1px 5px;
-            border-radius: 4px;
-            background: rgba(148, 163, 184, 0.16);
+        .note {
+            margin-top: 20px;
+            padding: 14px 18px;
+            border-radius: 10px;
+            background: var(--box);
+            border-left: 4px solid var(--teal-bd);
+            font-size: 0.92rem;
+            color: var(--text);
+        }
+
+        @media (max-width: 820px) {
+
+            .row-2,
+            .row-3,
+            .flow {
+                grid-template-columns: 1fr;
+            }
+
+            .arrow-right {
+                transform: rotate(90deg);
+            }
         }
 
         @media print {
             body {
                 padding: 0;
-                background: #ffffff;
+                background: #fff;
             }
 
-            button {
+            .topbar {
                 display: none;
             }
 
-            .slide-card {
+            .slide {
                 box-shadow: none;
                 break-inside: avoid;
             }
@@ -230,340 +272,188 @@
 </head>
 
 <body>
-    <div class="container">
-        <header>
-            <div>
-                <h1>Arquitetura do Projeto — Sistema Planetário Procedural</h1>
-                <p class="subtitle">Fundamentos de Computação Gráfica · Unity (URP) · Diagramas Top-Down para
-                    Apresentação</p>
-            </div>
-            <button id="toggleThemeBtn" type="button">Alternar tema (Claro / Escuro)</button>
-        </header>
-
-        <div class="legend">
-            <span class="pill"><span class="dot" style="background:#38bdf8;"></span>Core &amp; UI</span>
-            <span class="pill"><span class="dot" style="background:#a855f7;"></span>Motores L-System</span>
-            <span class="pill"><span class="dot" style="background:#14b8a6;"></span>Interpretadores &amp;
-                Transições</span>
-            <span class="pill"><span class="dot" style="background:#f59e0b;"></span>Simulação Fase 2 &amp; Nave</span>
-            <span class="pill"><span class="dot" style="background:#ec4899;"></span>Biblioteca Visual &amp;
-                Shader</span>
+    <div class="wrap">
+        <div class="topbar">
+            <h1>Esquemas Essenciais — Sistema Planetário (FCG)</h1>
+            <button id="themeBtn" type="button">Alternar Claro / Escuro</button>
         </div>
 
-        <!-- DIAGRAMA 1 -->
-        <section class="slide-card">
-            <div class="card-header">
-                <span class="badge">Diagrama 1</span>
-                <h2>Arquitetura Macro (Visão Top-Down)</h2>
-            </div>
-            <p class="card-desc">Organização modular em 5 camadas: controlo global, derivação de L-Systems,
-                interpretação 3D, física/nave e geração visual procedural.</p>
-            <div class="diagram-box">
-                <pre class="mermaid">
-flowchart TB
-    subgraph CORE["1. Core e Interface (Assets/Scripts/Core & UI)"]
-        direction LR
-        GF["<b>GestorFases</b><br/>Alterna Fase 1 / Fase 2"]:::core
-        CAM["<b>CameraController</b><br/>Câmara orbital livre"]:::core
-        UI["<b>RadialLayout + SliderValueDisplay</b><br/>Botões em arco e HUD"]:::core
-    end
+        <!-- ESQUEMA 1 -->
+        <section class="slide">
+            <span class="tag">Esquema 1 · Visão Geral</span>
+            <h2>Como o projeto está organizado (3 Camadas)</h2>
+            <p class="lead">A aplicação divide-se em controlo global, duas fases de simulação e uma camada visual
+                partilhada.</p>
 
-    subgraph F1["2A. Módulo Fase 1 — Determinístico"]
-        direction TB
-        SUI["<b>SimulacaoUI</b><br/>Controlo e reprodução"]:::core
-        LS1["<b>LSystem</b><br/>Derivação + histórico"]:::motor
-        INT1["<b>Interpretador</b><br/>Tokens → cena 3D"]:::interp
-        TR["<b>Transicoes</b><br/>Interpolação suave"]:::interp
-        SUI --> LS1 --> INT1 --> TR
-    end
-
-    subgraph F2["2B. Módulo Fase 2 — Estocástico e Física"]
-        direction TB
-        SF2["<b>SimulacaoFase2</b><br/>Orquestrador e UI Fase 2"]:::fase2
-        CFG["<b>ConfiguracaoFase2 + LSystemEstocastico</b><br/>Parser físico + sorteio por peso"]:::motor
-        INT2["<b>InterpretadorFase2</b><br/>Tartaruga 3D + pilha [_ _]"]:::interp
-        SIM2["<b>AnimadorOrbital · Iluminacao · LinhasOrbita</b><br/>Órbitas, luz única e trajetórias"]:::fase2
-        NAVE["<b>NaveEspacialFase2</b><br/>Gravidade N-corpos, colisões e câmara"]:::fase2
-        SF2 --> CFG --> INT2
-        INT2 --> SIM2
-        INT2 --> NAVE
-    end
-
-    subgraph VIS["3. Biblioteca Visual Procedural e Shader (Partilhada)"]
-        direction LR
-        CORPOS["<b>Corpos Celestes (9 scripts)</b><br/>Nuvem · ProtoEstrela · Estrela · Disco<br/>Anel · Planetesimal · ProtoPlaneta · Planeta · Lua"]:::visual
-        AUX["<b>Auxiliares (4 scripts)</b><br/>Orbita · Transicionavel<br/>Texturas (512×256) · VisualUtils"]:::visual
-        SH["<b>Atmosfera.shader</b><br/>Brilho Fresnel aditivo"]:::visual
-        CORPOS --> AUX
-        CORPOS --> SH
-    end
-
-    GF --> SUI
-    GF --> SF2
-    NAVE -. "alterna (tecla V)" .-> CAM
-    INT1 --> CORPOS
-    INT2 --> CORPOS
-    NAVE --> AUX
-
-    classDef core fill:#0c2d48,stroke:#38bdf8,stroke-width:2px,color:#f8fafc
-    classDef motor fill:#2e1065,stroke:#a855f7,stroke-width:2px,color:#f8fafc
-    classDef interp fill:#0f2e2e,stroke:#14b8a6,stroke-width:2px,color:#f8fafc
-    classDef fase2 fill:#3b2106,stroke:#f59e0b,stroke-width:2px,color:#f8fafc
-    classDef visual fill:#3b0724,stroke:#ec4899,stroke-width:2px,color:#f8fafc
-                </pre>
-            </div>
-        </section>
-
-        <!-- DIAGRAMA 2 -->
-        <section class="slide-card">
-            <div class="card-header">
-                <span class="badge">Diagrama 2</span>
-                <h2>Pipeline de Execução (Fase 1 vs. Fase 2)</h2>
-            </div>
-            <p class="card-desc">Fluxo de dados desde os ficheiros de configuração em <code>Assets/Config/</code> até à
-                cena 3D animada.</p>
-            <div class="diagram-stack">
-                <div class="diagram-box">
-                    <div class="sub-title">Fase 1 — L-System Determinístico</div>
-                    <pre class="mermaid">
-flowchart LR
-    TXT1["<b>PlanetSystem.txt</b><br/>Regras determinísticas"]:::cfg
-    M1["<b>LSystem</b><br/>CarregarFicheiro()<br/>AvancarPasso()"]:::motor
-    I1["<b>Interpretador</b><br/>ConstruirPasso()<br/>Sementes + pilha [ ]"]:::interp
-    T1["<b>Transicoes</b><br/>CopiarOrbitas()<br/>AplicarTransicao()"]:::interp
-    R1["<b>Cena 3D Fase 1</b><br/>Corpos + Orbita<br/>+ Transicionavel"]:::visual
-
-    TXT1 --> M1 --> I1 --> T1 --> R1
-
-    classDef cfg fill:#1e293b,stroke:#94a3b8,stroke-width:2px,color:#f8fafc
-    classDef motor fill:#2e1065,stroke:#a855f7,stroke-width:2px,color:#f8fafc
-    classDef interp fill:#0f2e2e,stroke:#14b8a6,stroke-width:2px,color:#f8fafc
-    classDef visual fill:#3b0724,stroke:#ec4899,stroke-width:2px,color:#f8fafc
-                    </pre>
+            <div class="col">
+                <div class="card blue">
+                    <h3>1. Controlo Global, Câmara e UI</h3>
+                    <p>Alterna entre Fase 1 e Fase 2, controla a câmara orbital e gere botões e sliders.</p>
+                    <span class="files">GestorFases · CameraController · UI</span>
                 </div>
 
-                <div class="diagram-box">
-                    <div class="sub-title">Fase 2 — L-System Estocástico, Órbitas e Nave</div>
-                    <pre class="mermaid">
-flowchart LR
-    TXT2["<b>1/2/3ConfigFase2.txt</b><br/>Constantes + pesos"]:::cfg
-    P2["<b>ConfiguracaoFase2</b><br/>CarregarTexto()"]:::motor
-    M2["<b>LSystemEstocastico</b><br/>SortearPorPeso()<br/>RNG + linhagem"]:::motor
-    I2["<b>InterpretadorFase2</b><br/>ConstruirPasso()<br/>Tartaruga 3D"]:::interp
-    A2["<b>AnimadorOrbitalFase2</b><br/>Órbitas β e rotação α"]:::fase2
-    L2["<b>IluminacaoSistemaFase2</b><br/>Estrela como luz única"]:::fase2
-    O2["<b>LinhasOrbitaFase2</b><br/>Trajetórias (tecla O)"]:::fase2
-    N2["<b>NaveEspacialFase2</b><br/>Corpos atratores"]:::fase2
+                <div class="arrow-down">↓</div>
 
-    TXT2 --> P2 --> M2 --> I2
-    I2 --> A2
-    I2 --> L2
-    I2 --> O2
-    I2 --> N2
-
-    classDef cfg fill:#1e293b,stroke:#94a3b8,stroke-width:2px,color:#f8fafc
-    classDef motor fill:#2e1065,stroke:#a855f7,stroke-width:2px,color:#f8fafc
-    classDef interp fill:#0f2e2e,stroke:#14b8a6,stroke-width:2px,color:#f8fafc
-    classDef fase2 fill:#3b2106,stroke:#f59e0b,stroke-width:2px,color:#f8fafc
-                    </pre>
-                </div>
-            </div>
-        </section>
-
-        <!-- DIAGRAMA 3 -->
-        <section class="slide-card">
-            <div class="card-header">
-                <span class="badge">Diagrama 3</span>
-                <h2>Grafo de Cena e Hierarquia de Referenciais (Tartaruga 3D)</h2>
-            </div>
-            <p class="card-desc">Árvore de <code>Transform</code> gerada por <code>InterpretadorFase2</code>: o
-                referencial empilhado por <code>[_ ... _]</code> liga-se a <code>pivotOrbita</code> para acompanhar a
-                órbita do planeta sem herdar a sua rotação própria.</p>
-            <div class="diagram-box">
-                <pre class="mermaid">
-flowchart TB
-    RAIZ["<b>Passo_F2_k</b><br/>Referencial Global"]:::core
-    NV["<b>Nv_n</b><br/>Nuvem (Bruma + Pó)"]:::visual
-    EST["<b>Ea_n / Eb_n</b><br/>Estrela / ProtoEstrela<br/>CorpoEstelarInfo + Point Light"]:::fase2
-    G1["<b>G1_n / R1_n</b><br/>Disco / Anel (plano h, l)"]:::visual
-
-    PIV_P["<b>Orbita_Pa_n</b><br/>Pivot orbital em Y (β)"]:::interp
-    CORPO_P["<b>Pa_n</b><br/>CorpoEstelarInfo + rotação própria (α)"]:::core
-    VIS_P["<b>Visual (Planeta)</b><br/>Superfície + Nuvens<br/>+ Atmosfera.shader (Fresnel)"]:::visual
-
-    REF["<b>Referencial_n</b><br/>Empilhado via [_ ... _]<br/>Filho de pivotOrbita"]:::motor
-    PIV_L["<b>Orbita_La_n</b><br/>Pivot orbital em Y"]:::interp
-    CORPO_L["<b>La_n</b><br/>CorpoEstelarInfo"]:::core
-    VIS_L["<b>Visual (Lua)</b><br/>Superfície com crateras"]:::visual
-    ANEL_L["<b>R1_n</b><br/>Anel local ao planeta"]:::visual
-
-    RAIZ --> NV
-    RAIZ --> EST
-    RAIZ --> G1
-    RAIZ --> PIV_P
-    PIV_P --> CORPO_P --> VIS_P
-    PIV_P --> REF
-    REF --> PIV_L --> CORPO_L --> VIS_L
-    REF --> ANEL_L
-
-    classDef core fill:#0c2d48,stroke:#38bdf8,stroke-width:2px,color:#f8fafc
-    classDef motor fill:#2e1065,stroke:#a855f7,stroke-width:2px,color:#f8fafc
-    classDef interp fill:#0f2e2e,stroke:#14b8a6,stroke-width:2px,color:#f8fafc
-    classDef fase2 fill:#3b2106,stroke:#f59e0b,stroke-width:2px,color:#f8fafc
-    classDef visual fill:#3b0724,stroke:#ec4899,stroke-width:2px,color:#f8fafc
-                </pre>
-            </div>
-        </section>
-
-        <!-- DIAGRAMA 4 -->
-        <section class="slide-card">
-            <div class="card-header">
-                <span class="badge">Diagrama 4</span>
-                <h2>Ciclo da Nave Espacial (Fase 2 — NaveEspacialFase2)</h2>
-            </div>
-            <p class="card-desc">Separação entre integração física a passo fixo (<code>FixedUpdate</code>),
-                controlo/efeitos por frame (<code>Update</code>) e câmara/telemetria (<code>LateUpdate</code> +
-                <code>OnGUI</code>).</p>
-            <div class="diagram-stack">
-                <div class="diagram-box">
-                    <div class="sub-title">FixedUpdate — Física Gravitacional e Colisões</div>
-                    <pre class="mermaid">
-flowchart LR
-    INP["<b>LerForcaPropulsao</b><br/>W / S / Space / C"]:::core
-    GRAV["<b>CalcularForcaGravitacionalTotal</b><br/>F = G · m_nave · m_corpo / r²"]:::fase2
-    INTG["<b>Euler Semi-Implícito</b><br/>Atualiza velocidade e posição"]:::interp
-    COL{"<b>ResolverColisoes</b><br/>dist &lt; raio + margem?"}:::motor
-    RES["<b>BloquearEDeslizar / Ressaltar</b><br/>Corrige posição e velocidade"]:::core
-    EXP["<b>Explodir + CriarExplosao</b><br/>Partículas, luz e ReiniciarEstado"]:::visual
-
-    INP --> INTG
-    GRAV --> INTG
-    INTG --> COL
-    COL -- "Estrela / explodir" --> EXP
-    COL -- "Deslizar / ressaltar" --> RES
-
-    classDef core fill:#0c2d48,stroke:#38bdf8,stroke-width:2px,color:#f8fafc
-    classDef motor fill:#2e1065,stroke:#a855f7,stroke-width:2px,color:#f8fafc
-    classDef interp fill:#0f2e2e,stroke:#14b8a6,stroke-width:2px,color:#f8fafc
-    classDef fase2 fill:#3b2106,stroke:#f59e0b,stroke-width:2px,color:#f8fafc
-    classDef visual fill:#3b0724,stroke:#ec4899,stroke-width:2px,color:#f8fafc
-                    </pre>
-                </div>
-
-                <div class="diagram-grid-2">
-                    <div class="diagram-box">
-                        <div class="sub-title">Update — Controlo 6DOF e Efeitos</div>
-                        <pre class="mermaid">
-flowchart LR
-    ROT["<b>Rotação Local</b><br/>A/D yaw · R/F pitch · Q/E roll"]:::core
-    AT["<b>Atalhos</b><br/>V câmara · N reiniciar · X travar"]:::core
-    EFE["<b>AtualizarEfeitos</b><br/>Chamas · Luzes de navegação<br/>SetaGravidade"]:::visual
-
-    ROT --> EFE
-    AT --> EFE
-
-    classDef core fill:#0c2d48,stroke:#38bdf8,stroke-width:2px,color:#f8fafc
-    classDef visual fill:#3b0724,stroke:#ec4899,stroke-width:2px,color:#f8fafc
-                        </pre>
+                <div class="row-2">
+                    <div class="card purple">
+                        <h3>2A. Fase 1 — Determinística</h3>
+                        <p>Regras fixas por passo e animações suaves de transição entre estados.</p>
+                        <span class="files">LSystem · Interpretador · Transicoes</span>
                     </div>
 
-                    <div class="diagram-box">
-                        <div class="sub-title">LateUpdate &amp; Telemetria</div>
-                        <pre class="mermaid">
-flowchart LR
-    PER["<b>Câmara de Perseguição</b><br/>Lerp / Slerp suave<br/>Desativa CameraController"]:::interp
-    HUD["<b>HUD / OnGUI</b><br/>Velocidade · |g|<br/>Corpo mais forte · Massa"]:::fase2
-
-    PER --- HUD
-
-    classDef interp fill:#0f2e2e,stroke:#14b8a6,stroke-width:2px,color:#f8fafc
-    classDef fase2 fill:#3b2106,stroke:#f59e0b,stroke-width:2px,color:#f8fafc
-                        </pre>
+                    <div class="card amber">
+                        <h3>2B. Fase 2 — Estocástica e Física</h3>
+                        <p>Regras com pesos aleatórios, tartaruga 3D, órbitas, iluminação e nave com gravidade.</p>
+                        <span class="files">LSystemEstocastico · InterpretadorFase2 · NaveEspacialFase2</span>
                     </div>
+                </div>
+
+                <div class="arrow-down">↓</div>
+
+                <div class="card pink">
+                    <h3>3. Biblioteca Visual Procedural (Partilhada)</h3>
+                    <p>Gera em runtime todos os corpos celestes, texturas 2D, partículas, rochas e atmosfera Fresnel.
+                    </p>
+                    <span class="files">Visuals/* · Texturas · Atmosfera.shader</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- ESQUEMA 2 -->
+        <section class="slide">
+            <span class="tag">Esquema 2 · Fluxo de Dados</span>
+            <h2>Do ficheiro de configuração até à cena 3D</h2>
+            <p class="lead">Cada passo de evolução segue sempre a mesma sequência de 4 etapas.</p>
+
+            <div class="flow">
+                <div class="card">
+                    <h3>1. Ficheiro .txt</h3>
+                    <p>Define axioma, regras e parâmetros físicos.</p>
+                    <span class="files">Assets/Config/</span>
+                </div>
+
+                <div class="arrow-right">→</div>
+
+                <div class="card purple">
+                    <h3>2. Motor L-System</h3>
+                    <p>Aplica regras em paralelo e gera a nova palavra.</p>
+                    <span class="files">LSystem / Estocástico</span>
+                </div>
+
+                <div class="arrow-right">→</div>
+
+                <div class="card teal">
+                    <h3>3. Interpretador</h3>
+                    <p>Lê os símbolos e constrói a hierarquia 3D.</p>
+                    <span class="files">Pilha [ ] / Tartaruga 3D</span>
+                </div>
+
+                <div class="arrow-right">→</div>
+
+                <div class="card amber">
+                    <h3>4. Cena Animada</h3>
+                    <p>Transições (F1) ou Órbitas, Luz e Nave (F2).</p>
+                    <span class="files">Unity / URP</span>
+                </div>
+            </div>
+
+            <div class="note">
+                <strong>Diferença-chave:</strong> Na <strong>Fase 1</strong> o sistema é determinístico (sempre igual).
+                Na <strong>Fase 2</strong> as regras têm pesos sorteados com semente fixa (reprodutível ao
+                recuar/avançar).
+            </div>
+        </section>
+
+        <!-- ESQUEMA 3 -->
+        <section class="slide">
+            <span class="tag">Esquema 3 · Grafo de Cena (Scene Graph)</span>
+            <h2>Hierarquia de Referenciais na Fase 2</h2>
+            <p class="lead">Como a tartaruga 3D e a pilha <code>[_ _]</code> organizam pais e filhos no Unity.</p>
+
+            <div class="col">
+                <div class="tree-level">
+                    <div class="card blue">
+                        <h3>Raiz do Sistema</h3>
+                        <p>Origem global com a Estrela (fonte única de luz) e discos.</p>
+                    </div>
+                </div>
+
+                <div class="arrow-down">↓</div>
+
+                <div class="tree-level">
+                    <div class="card teal">
+                        <h3>Pivot de Órbita do Planeta</h3>
+                        <p>Roda em torno da estrela à velocidade orbital (β).</p>
+                    </div>
+                </div>
+
+                <div class="arrow-down">↓</div>
+
+                <div class="row-2">
+                    <div class="card pink">
+                        <h3>Planeta</h3>
+                        <p>Roda sobre o próprio eixo (α).<br />Contém superfície, nuvens e
+                            <code>Atmosfera.shader</code>.</p>
+                    </div>
+
+                    <div class="card purple">
+                        <h3>Referencial Local <code>[_ ... _]</code></h3>
+                        <p>Filho do Pivot de Órbita.<br />Contém as <strong>Luas</strong> e os <strong>Anéis</strong> do
+                            planeta.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="note">
+                <strong>Porquê ligar o Referencial ao Pivot e não ao Planeta?</strong> Assim as luas e os anéis
+                acompanham a translação do planeta à volta da estrela, sem rodarem à velocidade de rotação própria do
+                planeta.
+            </div>
+        </section>
+
+        <!-- ESQUEMA 4 -->
+        <section class="slide">
+            <span class="tag">Esquema 4 · Física em Tempo Real</span>
+            <h2>Ciclo da Nave Espacial (Fase 2)</h2>
+            <p class="lead">Separação limpa entre física (passo fixo), controlo e visualização.</p>
+
+            <div class="flow">
+                <div class="card blue">
+                    <h3>1. Forças</h3>
+                    <p>Propulsão (teclado) + Gravidade de todos os corpos.<br /><code>F = G·m₁·m₂ / r²</code></p>
+                </div>
+
+                <div class="arrow-right">→</div>
+
+                <div class="card teal">
+                    <h3>2. Movimento</h3>
+                    <p>Integração de Euler atualiza velocidade e posição.</p>
+                    <span class="files">FixedUpdate</span>
+                </div>
+
+                <div class="arrow-right">→</div>
+
+                <div class="card amber">
+                    <h3>3. Colisões</h3>
+                    <p>Deslizar, ressaltar ou explodir e reiniciar.</p>
+                    <span class="files">ResolverColisoes</span>
+                </div>
+
+                <div class="arrow-right">→</div>
+
+                <div class="card pink">
+                    <h3>4. Câmara &amp; HUD</h3>
+                    <p>Câmara de perseguição (V), seta de gravidade e telemetria.</p>
+                    <span class="files">Update / LateUpdate</span>
                 </div>
             </div>
         </section>
     </div>
 
-    <script type="module">
-        import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
-
-        const blocks = Array.from(document.querySelectorAll(".mermaid"));
-        const sources = blocks.map((el) => el.textContent.trim());
-
-        function getConfig(isLight) {
-            return {
-                startOnLoad: false,
-                theme: "base",
-                securityLevel: "loose",
-                flowchart: {
-                    useMaxWidth: true,
-                    htmlLabels: true,
-                    curve: "basis",
-                    nodeSpacing: 36,
-                    rankSpacing: 46,
-                    padding: 14
-                },
-                themeVariables: isLight
-                    ? {
-                        fontFamily: '"Segoe UI", Inter, sans-serif',
-                        fontSize: "15px",
-                        primaryColor: "#e0f2fe",
-                        primaryTextColor: "#0f172a",
-                        primaryBorderColor: "#0284c7",
-                        lineColor: "#475569",
-                        secondaryColor: "#f1f5f9",
-                        tertiaryColor: "#f8fafc",
-                        clusterBkg: "#f8fafc",
-                        clusterBorder: "#94a3b8",
-                        edgeLabelBackground: "#ffffff"
-                    }
-                    : {
-                        fontFamily: '"Segoe UI", Inter, sans-serif',
-                        fontSize: "15px",
-                        primaryColor: "#1e293b",
-                        primaryTextColor: "#f8fafc",
-                        primaryBorderColor: "#38bdf8",
-                        lineColor: "#94a3b8",
-                        secondaryColor: "#0f172a",
-                        tertiaryColor: "#111c33",
-                        clusterBkg: "rgba(30, 41, 59, 0.45)",
-                        clusterBorder: "rgba(148, 163, 184, 0.35)",
-                        edgeLabelBackground: "#0f172a"
-                    }
-            };
-        }
-
-        function adjustLightClasses(src, isLight) {
-            if (!isLight) return src;
-            return src
-                .replaceAll("fill:#0c2d48,stroke:#38bdf8,stroke-width:2px,color:#f8fafc", "fill:#e0f2fe,stroke:#0284c7,stroke-width:2px,color:#0f172a")
-                .replaceAll("fill:#2e1065,stroke:#a855f7,stroke-width:2px,color:#f8fafc", "fill:#f3e8ff,stroke:#7e22ce,stroke-width:2px,color:#0f172a")
-                .replaceAll("fill:#0f2e2e,stroke:#14b8a6,stroke-width:2px,color:#f8fafc", "fill:#ccfbf1,stroke:#0f766e,stroke-width:2px,color:#0f172a")
-                .replaceAll("fill:#3b2106,stroke:#f59e0b,stroke-width:2px,color:#f8fafc", "fill:#fef3c7,stroke:#b45309,stroke-width:2px,color:#0f172a")
-                .replaceAll("fill:#3b0724,stroke:#ec4899,stroke-width:2px,color:#f8fafc", "fill:#fce7f3,stroke:#be185d,stroke-width:2px,color:#0f172a")
-                .replaceAll("fill:#1e293b,stroke:#94a3b8,stroke-width:2px,color:#f8fafc", "fill:#e2e8f0,stroke:#475569,stroke-width:2px,color:#0f172a");
-        }
-
-        async function renderAll(themeName) {
-            const isLight = themeName === "light";
-            mermaid.initialize(getConfig(isLight));
-
-            blocks.forEach((el, idx) => {
-                el.removeAttribute("data-processed");
-                el.textContent = adjustLightClasses(sources[idx], isLight);
-            });
-
-            await mermaid.run({ nodes: blocks });
-        }
-
-        await renderAll(document.documentElement.getAttribute("data-theme"));
-
-        document.getElementById("toggleThemeBtn").addEventListener("click", async () => {
+    <script>
+        document.getElementById("themeBtn").addEventListener("click", () => {
             const html = document.documentElement;
-            const next = html.getAttribute("data-theme") === "dark" ? "light" : "dark";
-            html.setAttribute("data-theme", next);
-            await renderAll(next);
+            html.setAttribute("data-theme", html.getAttribute("data-theme") === "light" ? "dark" : "light");
         });
     </script>
 </body>
