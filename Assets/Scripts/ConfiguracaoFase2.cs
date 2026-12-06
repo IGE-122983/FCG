@@ -23,6 +23,7 @@ namespace SistemaPlanetario.Fase2
         public string SucessorFormatado => string.Join(" ", sucessor);
     }
 
+    // Lê e valida o ficheiro sequencial de configuração física e produções da Fase 2.
     [Serializable]
     public class ConfiguracaoFase2
     {

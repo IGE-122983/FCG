@@ -1,29 +1,13 @@
-// =====================================================================
-//  Estrela.cs  —  símbolo  e  (Estrela madura)
-//  Variação escolhida: V1 "Sol clássico".
-//
-//  Composição:
-//    1. Superfície : esfera branco-amarela SEM iluminação, com
-//                    granulação suave (manchas claras e douradas).
-//    2. Brilho     : dois halos — um intenso e próximo, outro largo e
-//                    fraco — que dão a sensação de luz forte.
-//    3. Luz        : Point Light branca-quente que ilumina os planetas,
-//                    luas e rochas (é a fonte de luz do sistema).
-//
-//  Distingue-se da proto-estrela por ser maior, mais clara (quase
-//  branca) e muito mais brilhante.
-//  Dica: com Bloom (Post Processing / Volume no URP) fica ainda melhor.
-//
-//  Como usar:
-//      var go = new GameObject("e");
-//      go.AddComponent<Estrela>().Configurar(1.1f);
-// =====================================================================
 using UnityEngine;
 
 namespace SistemaPlanetario.Visuais
 {
+    // Visual da estrela madura (símbolos e / Ea): superfície sem iluminação com granulação,
+    // dois halos de brilho aditivo e uma Point Light que ilumina o sistema planetário.
     public class Estrela : MonoBehaviour
     {
+        private const float RaioReferencia = 2f;
+
         [Tooltip("Raio da estrela em unidades do mundo.")]
         public float raio = 1.1f;
 
@@ -33,8 +17,6 @@ namespace SistemaPlanetario.Visuais
         [Tooltip("Alcance da luz (deve cobrir a órbita mais afastada).")]
         public float alcanceLuz = 100f;
 
-        private const float RaioReferencia = 2f;
-
         private Transform superficie;
         private Light luz;
         private bool construida = false;
@@ -42,10 +24,19 @@ namespace SistemaPlanetario.Visuais
         /// <summary>A luz pontual da estrela (pode ser null antes de Construir).</summary>
         public Light Luz => luz;
 
+        private void Start()
+        {
+            if (!construida) Construir();
+        }
+
+        private void Update()
+        {
+            if (construida) superficie.Rotate(0f, 3f * Time.deltaTime, 0f, Space.Self);
+        }
+
         /// <summary>
-        /// Ajusta a luz da estrela (chamado pela IluminacaoSistemaFase2 em cada passo).
-        /// No URP a luz pontual cai com 1/d², por isso a intensidade tem de crescer
-        /// com o tamanho do sistema para os planetas de fora não ficarem às escuras.
+        /// Ajusta a luz da estrela (chamado pela IluminacaoSistemaFase2 em cada passo) para compensar
+        /// a atenuação 1/d² da luz pontual no URP.
         /// </summary>
         public void AjustarLuz(float intensidade, float alcance)
         {
@@ -61,26 +52,18 @@ namespace SistemaPlanetario.Visuais
             Construir();
         }
 
-        private void Start()
-        {
-            if (!construida) Construir();
-        }
-
         private void Construir()
         {
             VisualUtils.LimparFilhos(transform);
             transform.localScale = Vector3.one * (raio / RaioReferencia);
 
-            // ---- 1. Superfície com granulação ----
             var tex = Texturas.Manchas("#fff0b8", new[] { "#ffd070", "#ffffff", "#ffe090" }, 400);
             superficie = VisualUtils.CriarEsfera(transform, "Superficie", RaioReferencia,
                 VisualUtils.MaterialSemLuz(tex, Color.white)).transform;
 
-            // ---- 2. Halos ----
             VisualUtils.CriarBrilho(transform, "BrilhoProximo", VisualUtils.Hex("#ffd27a", 0.85f), 11f);
             VisualUtils.CriarBrilho(transform, "BrilhoLargo", VisualUtils.Hex("#ffaa33", 0.22f), 24f);
 
-            // ---- 3. Luz do sistema ----
             var goLuz = new GameObject("Luz");
             goLuz.transform.SetParent(transform, false);
             luz = goLuz.AddComponent<Light>();
@@ -90,11 +73,6 @@ namespace SistemaPlanetario.Visuais
             luz.range = alcanceLuz;
 
             construida = true;
-        }
-
-        private void Update()
-        {
-            if (construida) superficie.Rotate(0f, 3f * Time.deltaTime, 0f, Space.Self);
         }
     }
 }

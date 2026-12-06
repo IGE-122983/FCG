@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
+// Representa um símbolo do L-System determinístico da Fase 1.
 [Serializable]
 public class SimboloLSystem
 {
@@ -27,6 +28,7 @@ public class SimboloLSystem
     }
 }
 
+// Regra de produção do L-System determinístico (predecessor -> sucessor).
 public class ProducaoLSystem
 {
     public string predecessor;
@@ -49,6 +51,7 @@ public class ProducaoLSystem
     }
 }
 
+// Motor de reescrita e histórico de passos do L-System determinístico da Fase 1.
 public class LSystem
 {
     private string axiom;
@@ -130,6 +133,58 @@ public class LSystem
         }
     }
 
+    public string Rewrite(string current, int n)
+    {
+        if (n <= 0)
+            return current;
+
+        return Rewrite(DerivarUmaVez(current), n - 1);
+    }
+
+    public bool AvancarPasso()
+    {
+        if (Terminou || history.Count == 0)
+            return false;
+
+        if (currentStep + 1 < history.Count)
+        {
+            currentStep++;
+            Debug.Log("Passo " + currentStep + ": " + history[currentStep]);
+            return true;
+        }
+
+        string nextWord = DerivarUmaVez(history[currentStep]);
+
+        // Fim detetado quando a derivação não altera a palavra
+        if (nextWord == history[currentStep])
+        {
+            Terminou = true;
+            Debug.Log("Evolução terminada no passo " + currentStep);
+            return false;
+        }
+
+        history.Add(nextWord);
+        currentStep++;
+
+        // Se o novo passo já não tem alterações possíveis ao derivar, sinaliza o fim
+        if (DerivarUmaVez(nextWord) == nextWord)
+            Terminou = true;
+
+        Debug.Log("Passo " + currentStep + ": " + history[currentStep]);
+        return true;
+    }
+
+    public bool RecuarPasso()
+    {
+        if (currentStep <= 0)
+            return false;
+
+        currentStep--;
+        Terminou = false;
+        Debug.Log("Passo " + currentStep + ": " + history[currentStep]);
+        return true;
+    }
+
     private List<SimboloLSystem> ParsePalavra(string word)
     {
         var lista = new List<SimboloLSystem>();
@@ -169,58 +224,5 @@ public class LSystem
         }
 
         return string.Join(" ", resultado);
-    }
-
-    // Mantido caso precises derivar n passos diretamente
-    public string Rewrite(string current, int n)
-    {
-        if (n <= 0)
-            return current;
-
-        return Rewrite(DerivarUmaVez(current), n - 1);
-    }
-
-    public bool AvancarPasso()
-    {
-        if (Terminou || history.Count == 0)
-            return false;
-
-        if (currentStep + 1 < history.Count)
-        {
-            currentStep++;
-            Debug.Log("Passo " + currentStep + ": " + history[currentStep]);
-            return true;
-        }
-
-        string nextWord = DerivarUmaVez(history[currentStep]);
-
-        // Fim detetado quando a derivação não altera a palavra
-        if (nextWord == history[currentStep])
-        {
-            Terminou = true;
-            Debug.Log("Evolução terminada no passo " + currentStep);
-            return false;
-        }
-
-        history.Add(nextWord);
-        currentStep++;
-
-        // Se o novo passo já não tem mais alterações possíveis ao derivar, sinaliza no próximo avanço
-        if (DerivarUmaVez(nextWord) == nextWord)
-            Terminou = true;
-
-        Debug.Log("Passo " + currentStep + ": " + history[currentStep]);
-        return true;
-    }
-
-    public bool RecuarPasso()
-    {
-        if (currentStep <= 0)
-            return false;
-
-        currentStep--;
-        Terminou = false;
-        Debug.Log("Passo " + currentStep + ": " + history[currentStep]);
-        return true;
     }
 }

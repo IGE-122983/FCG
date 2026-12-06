@@ -1,29 +1,12 @@
+using SistemaPlanetario.Visuais;
 using UnityEngine;
 using UnityEngine.Rendering;
-using SistemaPlanetario.Visuais;
 
 namespace SistemaPlanetario.Fase2
 {
-    // =====================================================================
-    //  IluminacaoSistemaFase2.cs  —  lado de dia e lado de noite
-    //
-    //  A estrela é a ÚNICA fonte de luz do sistema (Point Light no centro
-    //  dela, criada em Estrela.cs). Para se ver bem o dia e a noite:
-    //    1. Desliga as luzes direcionais da cena (iluminavam tudo por igual,
-    //       vindas sempre da mesma direção, e escondiam o lado da noite).
-    //    2. Troca a luz ambiente do skybox por uma cor plana muito escura,
-    //       para o lado da noite ficar quase preto (mas não 100% preto).
-    //    3. Baixa os reflexos do ambiente (senão o lado escuro "brilha").
-    //    4. Em cada passo, ajusta a intensidade da luz da estrela às distâncias
-    //       dos corpos: a luz pontual cai com 1/d², por isso sem este ajuste os
-    //       planetas de fora ficavam às escuras. A intensidade é escolhida a
-    //       meio caminho (média geométrica) entre o corpo mais próximo e o mais
-    //       afastado: os de dentro não ficam "queimados" (brancos) e os de fora
-    //       continuam com o lado de dia visível.
-    //
-    //  É adicionado automaticamente pelo SimulacaoFase2 (não é preciso mexer
-    //  na cena). Os valores podem ser afinados no Inspector em Play.
-    // =====================================================================
+    // Isola a estrela como única fonte de luz do sistema (desligando luzes direcionais e reduzindo
+    // o ambiente) e ajusta a intensidade pela média geométrica das distâncias para manter dia/noite
+    // visíveis tanto nos planetas interiores como nos exteriores. Adicionado pelo SimulacaoFase2.
     public class IluminacaoSistemaFase2 : MonoBehaviour
     {
         [Header("Luz ambiente (lado da noite)")]
@@ -72,7 +55,7 @@ namespace SistemaPlanetario.Fase2
             if (passo == null || passo.raiz == null) return;
 
             Estrela estrela = passo.raiz.GetComponentInChildren<Estrela>(true);
-            if (estrela == null) return;   // proto-estrela: tem a sua própria luz fraca
+            if (estrela == null) return; // Proto-estrela usa a sua própria luz fraca
 
             Vector3 centro = estrela.transform.position;
             float maisPerto = float.MaxValue;
@@ -86,7 +69,6 @@ namespace SistemaPlanetario.Fase2
                 maisAfastado = Mathf.Max(maisAfastado, d + corpo.raio);
             }
 
-            // Ainda sem planetas: usa uma distância por defeito
             if (maisAfastado <= 0f)
             {
                 maisPerto = distanciaPorDefeito;
@@ -95,11 +77,9 @@ namespace SistemaPlanetario.Fase2
             maisPerto = Mathf.Max(distanciaMinimaCorpo, maisPerto);
             maisAfastado = Mathf.Max(maisPerto, maisAfastado);
 
-            // Iluminância a uma distância d = intensidade / d².
-            // Com intensidade = E · dPerto · dLonge, a iluminância no corpo mais próximo
-            // é E·dLonge/dPerto e no mais afastado é E·dPerto/dLonge (simétrico em escala log).
+            // A atenuação pontual no URP cai com 1/d²; usar dPerto * dLonge equilibra a iluminância em escala logarítmica
             float intensidade = iluminanciaMedia * maisPerto * maisAfastado;
-            float alcance = maisAfastado * 2.5f;   // bem maior do que o sistema: o corte suave do URP não se nota
+            float alcance = maisAfastado * 2.5f;
 
             estrela.AjustarLuz(intensidade, alcance);
         }

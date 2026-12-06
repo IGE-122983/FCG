@@ -2,6 +2,7 @@ using System.IO;
 using UnityEditor;
 using UnityEngine;
 
+// Utilitário de Editor para gerar um sprite circular com borda dourada em Assets/BotaoOrbital.png.
 public class GeradorBotoesUI
 {
     [MenuItem("Ferramentas/Gerar Sprite Botao Dourado")]
@@ -12,9 +13,8 @@ public class GeradorBotoesUI
         Vector2 centro = new Vector2(size / 2f, size / 2f);
         float raioMax = size / 2f - 4f;
 
-        Color corFundo = new Color(0.06f, 0.08f, 0.12f, 1f);     // Azul-escuro 100% opaco (tapa a linha de trás)
-        Color corDourado = new Color(0.83f, 0.68f, 0.22f, 1f);   // Dourado metálico
-        Color corBrilho = new Color(0.95f, 0.85f, 0.55f, 1f);    // Dourado claro
+        Color corFundo = new Color(0.06f, 0.08f, 0.12f, 1f);   // Azul-escuro opaco para tapar a linha de trás
+        Color corDourado = new Color(0.83f, 0.68f, 0.22f, 1f); // Dourado metálico
 
         for (int y = 0; y < size; y++)
         {

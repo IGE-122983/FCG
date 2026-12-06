@@ -1,39 +1,35 @@
-// =====================================================================
-//  Planetesimal.cs  —  símbolo  M  (Planetesimal)
-//  Variação escolhida: V5 "Rocha com poeira".
-//
-//  Composição:
-//    1. Rocha  : malha irregular de faces planas, escura, iluminada pela
-//                estrela. É o corpo mais pequeno (M < N < P).
-//    2. Poeira : pequena nuvem de grãos (cores do anel D) que ainda
-//                não colou à rocha. Roda no sentido contrário, o que
-//                liga visualmente este passo ao anel anterior.
-//
-//  Construído na escala de referência (rocha com raio 0.8) e depois
-//  escalado para o raio pedido.
-//
-//  Como usar:
-//      var go = new GameObject("M");
-//      go.AddComponent<Planetesimal>().Configurar(0.25f);
-//      // e para o pôr em órbita: go.AddComponent<Orbita>().raio = r * i;
-// =====================================================================
 using UnityEngine;
 
 namespace SistemaPlanetario.Visuais
 {
+    // Visual do planetesimal (símbolos M / Pc): rocha irregular low-poly iluminada pela estrela
+    // rodeada por uma nuvem de poeira que roda em sentido contrário.
     public class Planetesimal : MonoBehaviour
     {
+        private const float RaioReferencia = 0.8f;
+        private static readonly string[] CoresPoeira = { "#cfc2a8", "#a99a80", "#e8dcc2" };
+
         [Tooltip("Raio aproximado da rocha em unidades do mundo.")]
         public float raio = 0.25f;
 
         [Tooltip("Número de grãos de poeira à volta.")]
         public int particulasPoeira = 500;
 
-        private const float RaioReferencia = 0.8f;
-        private static readonly string[] CoresPoeira = { "#cfc2a8", "#a99a80", "#e8dcc2" };
-
         private Transform rocha, poeira;
         private bool construido = false;
+
+        private void Start()
+        {
+            if (!construido) Construir();
+        }
+
+        private void Update()
+        {
+            if (!construido) return;
+            float dt = Time.deltaTime;
+            rocha.Rotate(6f * dt, 23f * dt, 0f, Space.Self);
+            poeira.Rotate(0f, -14f * dt, 0f, Space.Self);
+        }
 
         public void Configurar(float raioRocha)
         {
@@ -41,17 +37,11 @@ namespace SistemaPlanetario.Visuais
             Construir();
         }
 
-        private void Start()
-        {
-            if (!construido) Construir();
-        }
-
         private void Construir()
         {
             VisualUtils.LimparFilhos(transform);
             transform.localScale = Vector3.one * (raio / RaioReferencia);
 
-            // ---- 1. Rocha ----
             var goRocha = new GameObject("Rocha");
             goRocha.transform.SetParent(transform, false);
             goRocha.AddComponent<MeshFilter>().sharedMesh = VisualUtils.MalhaRocha(RaioReferencia, 0.3f, Vector3.one, true);
@@ -59,7 +49,7 @@ namespace SistemaPlanetario.Visuais
             goRocha.AddComponent<MeshRenderer>().sharedMaterial = VisualUtils.MaterialComLuz(tex, 0.05f);
             rocha = goRocha.transform;
 
-            // ---- 2. Poeira (casca entre 1.0 e 1.9 do raio de referência, achatada) ----
+            // Casca de poeira achatada entre 1.0 e 1.9 do raio de referência
             var ps = VisualUtils.CriarSistema(transform, "Poeira", VisualUtils.MaterialParticulas(true), particulasPoeira);
             var p = new ParticleSystem.Particle[particulasPoeira];
             for (int i = 0; i < particulasPoeira; i++)
@@ -73,14 +63,6 @@ namespace SistemaPlanetario.Visuais
             poeira = ps.transform;
 
             construido = true;
-        }
-
-        private void Update()
-        {
-            if (!construido) return;
-            float dt = Time.deltaTime;
-            rocha.Rotate(6f * dt, 23f * dt, 0f, Space.Self);   // cambalhota lenta
-            poeira.Rotate(0f, -14f * dt, 0f, Space.Self);      // poeira no sentido contrário
         }
     }
 }

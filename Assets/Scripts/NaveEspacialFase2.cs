@@ -1,19 +1,25 @@
 using System.Collections;
 using System.Collections.Generic;
+using SistemaPlanetario.Visuais;
 using TMPro;
 using UnityEngine;
-using SistemaPlanetario.Visuais;
 #if ENABLE_INPUT_SYSTEM
 using UnityEngine.InputSystem;
 #endif
 
 namespace SistemaPlanetario.Fase2
 {
-    // Nave espacial sujeita à lei da atração universal de Newton:
-    //   F = G · m_nave · m_corpo / r²   (somada para a estrela, planetas e luas)
-    // Visual "Interceptor", feito só com primitivas do Unity.
+    // Nave espacial sujeita à lei da atração universal de Newton (F = G * m_nave * m_corpo / r²),
+    // somada para estrela, planetas e luas, com visual construído por primitivas do Unity.
     public class NaveEspacialFase2 : MonoBehaviour
     {
+        public enum ModoColisao
+        {
+            Nenhum,
+            BloquearEDeslizar,
+            Ressaltar
+        }
+
         [Header("Parâmetros Físicos (lidos da configuração)")]
         [SerializeField] private float massaNave = 1f;
         [SerializeField] private float constanteG = 0.01f;
@@ -38,13 +44,6 @@ namespace SistemaPlanetario.Fase2
         [Tooltip("Comprimento da seta da gravidade por cada m/s² de aceleração.")]
         [SerializeField] private float escalaSetaGravidade = 15f;
         [SerializeField] private float duracaoRasto = 8f;
-
-        public enum ModoColisao
-        {
-            Nenhum,
-            BloquearEDeslizar,
-            Ressaltar
-        }
 
         [Header("Colisão com Corpos Celestes")]
         [SerializeField] private ModoColisao modoColisao = ModoColisao.BloquearEDeslizar;
@@ -78,6 +77,7 @@ namespace SistemaPlanetario.Fase2
 
         private string mensagemEventoHud;
         private float temporizadorAvisoHud;
+        private GUIStyle estiloHud;
 
         // Explosão
         private bool destruida;
@@ -100,6 +100,101 @@ namespace SistemaPlanetario.Fase2
         public Vector3 Velocidade => velocidade;
         public Vector3 AceleracaoGravidade => aceleracaoGravidadeAtual;
         public float MassaNave => massaNave;
+        public bool Destruida => destruida;
+
+        private void Start()
+        {
+            // Remove visuais provisórios antigos e constrói o modelo procedural
+            foreach (string antigo in new[] { "CascoNave", "CabineNave" })
+            {
+                Transform t = transform.Find(antigo);
+                if (t != null) Destroy(t.gameObject);
+            }
+            foreach (var r in GetComponents<Renderer>()) r.enabled = false;
+
+            ConstruirVisual();
+            ReiniciarEstado();
+
+            camara = Camera.main;
+            if (camara != null) controladorCamara = camara.GetComponent<CameraController>();
+        }
+
+        private void FixedUpdate()
+        {
+            float dt = Time.fixedDeltaTime;
+
+            // Destruída: fica parada no sítio da explosão até reiniciar
+            if (destruida) return;
+
+            Vector3 forcaGravitica = CalcularForcaGravitacionalTotal();
+            Vector3 forcaMotores = LerForcaPropulsao();
+
+            aceleracaoGravidadeAtual = forcaGravitica / massaNave;
+            Vector3 aceleracao = (forcaGravitica + forcaMotores) / massaNave;
+
+            // Integração Euler semi-implícita sem atrito
+            velocidade += aceleracao * dt;
+            if (velocidadeMaxima > 0f && velocidade.magnitude > velocidadeMaxima)
+                velocidade = velocidade.normalized * velocidadeMaxima;
+
+            transform.position += velocidade * dt;
+
+            if (modoColisao != ModoColisao.Nenhum)
+                ResolverColisoes();
+        }
+
+        private void Update()
+        {
+            float dt = Time.deltaTime;
+
+            if (destruida)
+            {
+                // Sem controlo enquanto explode; N reinicia imediatamente
+                if (TeclaCarregada("v")) AlternarCamara();
+                if (TeclaCarregada("n")) ReiniciarEstado();
+                AtualizarEfeitos();
+                return;
+            }
+
+            float yaw = 0f;   // A / D
+            if (Tecla("d") || Tecla("right")) yaw += 1f;
+            if (Tecla("a") || Tecla("left")) yaw -= 1f;
+
+            float pitch = 0f; // R / F
+            if (Tecla("f")) pitch += 1f;
+            if (Tecla("r")) pitch -= 1f;
+
+            float roll = 0f;  // Q / E
+            if (Tecla("q")) roll += 1f;
+            if (Tecla("e")) roll -= 1f;
+
+            transform.Rotate(new Vector3(pitch, yaw, roll) * (velocidadeRotacaoDeg * dt), Space.Self);
+
+            if (TeclaCarregada("v")) AlternarCamara();
+            if (TeclaCarregada("n")) ReiniciarEstado();
+            if (TeclaCarregada("x")) TravarMovimento();
+
+            AtualizarEfeitos();
+        }
+
+        private void LateUpdate()
+        {
+            if (!perseguir || camara == null) return;
+
+            Vector3 alvo = transform.position - transform.forward * distanciaCamara + transform.up * alturaCamara;
+            camara.transform.position = Vector3.Lerp(camara.transform.position, alvo, 1f - Mathf.Exp(-8f * Time.deltaTime));
+            Vector3 olhar = transform.position + transform.forward * 1.5f - camara.transform.position;
+            camara.transform.rotation = Quaternion.Slerp(camara.transform.rotation, Quaternion.LookRotation(olhar, transform.up), 1f - Mathf.Exp(-8f * Time.deltaTime));
+        }
+
+        private void OnGUI()
+        {
+            if (hudText != null) return;
+            if (estiloHud == null) estiloHud = new GUIStyle(GUI.skin.box) { alignment = TextAnchor.UpperLeft, fontSize = 12, padding = new RectOffset(12, 12, 8, 8) };
+            float w = 230f, h = string.IsNullOrEmpty(mensagemEventoHud) ? 92f : 110f;
+            GUI.Box(new Rect(Screen.width - w - 16f, Screen.height - h - 16f, w, h),
+                TextoHud() + (perseguir ? "\n[V] câmara: perseguição" : "\n[V] câmara: livre"), estiloHud);
+        }
 
         public void Configurar(ConfiguracaoFase2 config)
         {
@@ -117,8 +212,6 @@ namespace SistemaPlanetario.Fase2
                 if (c != null && c.massa > 0f)
                     corposAtratores.Add(c);
         }
-
-        public bool Destruida => destruida;
 
         public void ReiniciarEstado()
         {
@@ -152,50 +245,7 @@ namespace SistemaPlanetario.Fase2
             aceleracaoGravidadeAtual = Vector3.zero;
         }
 
-        private void Start()
-        {
-            // Esconde visuais antigos (a cápsula provisória) e constrói o Interceptor
-            foreach (string antigo in new[] { "CascoNave", "CabineNave" })
-            {
-                Transform t = transform.Find(antigo);
-                if (t != null) Destroy(t.gameObject);
-            }
-            foreach (var r in GetComponents<Renderer>()) r.enabled = false;
-
-            ConstruirVisual();
-            ReiniciarEstado();
-
-            camara = Camera.main;
-            if (camara != null) controladorCamara = camara.GetComponent<CameraController>();
-        }
-
-        // ===================================================================
-        //  Física
-        // ===================================================================
-        private void FixedUpdate()
-        {
-            float dt = Time.fixedDeltaTime;
-
-            // Destruída: fica parada no sítio da explosão até reiniciar
-            if (destruida) return;
-
-            Vector3 forcaGravitica = CalcularForcaGravitacionalTotal();
-            Vector3 forcaMotores = LerForcaPropulsao();
-
-            aceleracaoGravidadeAtual = forcaGravitica / massaNave;
-            Vector3 aceleracao = (forcaGravitica + forcaMotores) / massaNave;
-
-            // Euler semi-implícito; sem atrito (no espaço não há)
-            velocidade += aceleracao * dt;
-            if (velocidadeMaxima > 0f && velocidade.magnitude > velocidadeMaxima)
-                velocidade = velocidade.normalized * velocidadeMaxima;
-
-            transform.position += velocidade * dt;
-
-            if (modoColisao != ModoColisao.Nenhum)
-                ResolverColisoes();
-        }
-
+        // Física
         private static bool EhEstrela(InterpretadorFase2.CorpoEstelarInfo corpo)
         {
             if (corpo == null || string.IsNullOrEmpty(corpo.simbolo)) return false;
@@ -219,7 +269,6 @@ namespace SistemaPlanetario.Fase2
 
                 if (dist < raioLimite)
                 {
-                    // Estrela: explode sempre. Planetas e luas: explode se a opção estiver ativa.
                     if (EhEstrela(corpo) || explodirEmPlanetasELuas)
                     {
                         Explodir(corpo);
@@ -227,8 +276,6 @@ namespace SistemaPlanetario.Fase2
                     }
 
                     Vector3 normal = dist > 0.0001f ? (delta / dist) : Vector3.up;
-
-                    // Mantém a nave fora da superfície do corpo
                     transform.position = centro + normal * raioLimite;
 
                     float velParaDentro = Vector3.Dot(velocidade, normal);
@@ -240,7 +287,7 @@ namespace SistemaPlanetario.Fase2
                         }
                         else
                         {
-                            // Remove a velocidade que entra e mantém/ajuda o deslize tangencial à volta do corpo
+                            // Remove a componente normal e mantém/ajuda o deslize tangencial
                             velocidade -= normal * velParaDentro;
 
                             Vector3 tangente = velocidade - normal * Vector3.Dot(velocidade, normal);
@@ -305,53 +352,7 @@ namespace SistemaPlanetario.Fase2
                    transform.up * (vertical * forcaLateralVertical);
         }
 
-        // ===================================================================
-        //  Controlo, efeitos e câmara
-        // ===================================================================
-        private void Update()
-        {
-            float dt = Time.deltaTime;
-
-            if (destruida)
-            {
-                // Sem controlo enquanto explode; N reinicia já
-                if (TeclaCarregada("v")) AlternarCamara();
-                if (TeclaCarregada("n")) ReiniciarEstado();
-                AtualizarEfeitos();
-                return;
-            }
-
-            float yaw = 0f;   // A / D
-            if (Tecla("d") || Tecla("right")) yaw += 1f;
-            if (Tecla("a") || Tecla("left")) yaw -= 1f;
-
-            float pitch = 0f; // R / F
-            if (Tecla("f")) pitch += 1f;
-            if (Tecla("r")) pitch -= 1f;
-
-            float roll = 0f;  // Q / E
-            if (Tecla("q")) roll += 1f;
-            if (Tecla("e")) roll -= 1f;
-
-            transform.Rotate(new Vector3(pitch, yaw, roll) * (velocidadeRotacaoDeg * dt), Space.Self);
-
-            if (TeclaCarregada("v")) AlternarCamara();
-            if (TeclaCarregada("n")) ReiniciarEstado();
-            if (TeclaCarregada("x")) TravarMovimento();
-
-            AtualizarEfeitos();
-        }
-
-        private void LateUpdate()
-        {
-            if (!perseguir || camara == null) return;
-
-            Vector3 alvo = transform.position - transform.forward * distanciaCamara + transform.up * alturaCamara;
-            camara.transform.position = Vector3.Lerp(camara.transform.position, alvo, 1f - Mathf.Exp(-8f * Time.deltaTime));
-            Vector3 olhar = transform.position + transform.forward * 1.5f - camara.transform.position;
-            camara.transform.rotation = Quaternion.Slerp(camara.transform.rotation, Quaternion.LookRotation(olhar, transform.up), 1f - Mathf.Exp(-8f * Time.deltaTime));
-        }
-
+        // Controlo, efeitos e HUD
         private void AlternarCamara()
         {
             perseguir = !perseguir;
@@ -419,28 +420,7 @@ namespace SistemaPlanetario.Fase2
             }
         }
 
-        private GUIStyle estiloHud;
-        private void OnGUI()
-        {
-            if (hudText != null) return;
-            if (estiloHud == null) estiloHud = new GUIStyle(GUI.skin.box) { alignment = TextAnchor.UpperLeft, fontSize = 12, padding = new RectOffset(12, 12, 8, 8) };
-            float w = 230f, h = string.IsNullOrEmpty(mensagemEventoHud) ? 92f : 110f;
-            GUI.Box(new Rect(Screen.width - w - 16f, Screen.height - h - 16f, w, h),
-                TextoHud() + (perseguir ? "\n[V] câmara: perseguição" : "\n[V] câmara: livre"), estiloHud);
-        }
-
-        // ===================================================================
-        //  Explosão (colisão com a estrela, um planeta ou uma lua)
-        // ===================================================================
-        //  1. A nave desaparece e fica parada no ponto do embate.
-        //  2. Nasce uma explosão feita com sistemas de partículas:
-        //       clarão  -> uma partícula grande e branca, muito curta;
-        //       fogo    -> bola de fogo amarela/laranja/vermelha;
-        //       faíscas -> partículas rápidas e esticadas na direção do movimento;
-        //       fumo    -> nuvem escura que cresce e desaparece devagar;
-        //     e uma luz laranja que se apaga em ~0,6 s (ilumina o planeta ao lado).
-        //  3. Passado tempoAteReiniciar, a nave volta ao estado inicial
-        //     (o mesmo que já acontecia ao bater na estrela).
+        // Explosão
         private void Explodir(InterpretadorFase2.CorpoEstelarInfo corpo)
         {
             if (destruida) return;
@@ -449,7 +429,7 @@ namespace SistemaPlanetario.Fase2
             mensagemEventoHud = $"Destruída por {NomeCorpo(corpo.simbolo)}!";
             temporizadorAvisoHud = Mathf.Max(duracaoAvisoMorte, tempoAteReiniciar);
 
-            // A explosão fica um pouco fora da superfície do corpo, do lado da nave
+            // Posiciona a explosão ligeiramente fora da superfície, do lado da nave
             Vector3 centro = corpo.transform.position;
             Vector3 normal = transform.position - centro;
             normal = normal.sqrMagnitude > 0.0001f ? normal.normalized : Vector3.up;
@@ -472,7 +452,7 @@ namespace SistemaPlanetario.Fase2
         private IEnumerator ReiniciarDepoisDaExplosao()
         {
             yield return new WaitForSeconds(tempoAteReiniciar);
-            rotinaExplosao = null;   // para o ReiniciarEstado não parar esta rotina
+            rotinaExplosao = null; // Evita que ReiniciarEstado cancele a própria corrotina em curso
             ReiniciarEstado();
         }
 
@@ -482,7 +462,6 @@ namespace SistemaPlanetario.Fase2
 
             var raiz = new GameObject("ExplosaoNave");
             raiz.transform.position = posicao;
-            // Virada para fora do corpo: os pedaços saem para o lado da nave, não para dentro do planeta
             raiz.transform.rotation = Quaternion.LookRotation(normal);
 
             // Clarão inicial
@@ -505,7 +484,7 @@ namespace SistemaPlanetario.Fase2
             Rajada(raiz.transform, "Fumo", 28, new Vector2(1.2f, 2.3f), new Vector2(0.2f, 1f) * k, new Vector2(0.6f, 1.3f) * k,
                 VisualUtils.Hex("#4a4038", 0.55f), VisualUtils.Hex("#1c1a1a", 0.45f), GradienteFumo(), false, 150f, 0.2f * k, true);
 
-            // Luz do clarão (apaga-se sozinha)
+            // Luz do clarão
             var goLuz = new GameObject("LuzExplosao");
             goLuz.transform.SetParent(raiz.transform, false);
             var luz = goLuz.AddComponent<Light>();
@@ -571,11 +550,10 @@ namespace SistemaPlanetario.Fase2
             }
             forma.radius = Mathf.Max(0.001f, raioForma);
 
-            // As partículas travam ao longo da vida (a explosão "abre" e para)
-            // (arrasto: quanto mais depressa, mais trava)
+            // Arrasto proporcional à velocidade para a explosão abrir e travar
             var limite = ps.limitVelocityOverLifetime;
             limite.enabled = true;
-            limite.limit = 1000f;   // sem limite rígido, só o arrasto
+            limite.limit = 1000f;
             limite.drag = 1.6f;
             limite.multiplyDragByParticleVelocity = true;
 
@@ -618,9 +596,7 @@ namespace SistemaPlanetario.Fase2
             return g;
         }
 
-        // ===================================================================
-        //  Visual "Interceptor"
-        // ===================================================================
+        // Construção do modelo visual "Interceptor"
         private void ConstruirVisual()
         {
             visual = new GameObject("NaveVisual").transform;
@@ -639,20 +615,19 @@ namespace SistemaPlanetario.Fase2
             Parte(PrimitiveType.Sphere, "Nariz", new Vector3(0f, 0f, 1.55f), Vector3.zero, new Vector3(0.42f, 0.34f, 2.0f), branco);
             Parte(PrimitiveType.Sphere, "Cabine", new Vector3(0f, 0.2f, 0.55f), Vector3.zero, new Vector3(0.4f, 0.3f, 1.0f), ciano);
 
-            // Asas em flecha, com pontas luminosas
+            // Asas em flecha, motores e luzes de navegação
             for (int lado = -1; lado <= 1; lado += 2)
             {
                 Vector3 rot = new Vector3(0f, 25f * lado, 0f);
                 Parte(PrimitiveType.Cube, "Asa", new Vector3(0.95f * lado, -0.04f, -0.6f), rot, new Vector3(1.7f, 0.07f, 0.65f), grafite);
                 Parte(PrimitiveType.Cube, "PontaAsa", new Vector3(1.72f * lado, -0.04f, -0.98f), rot, new Vector3(0.1f, 0.1f, 0.55f), ciano);
 
-                // Motor, bocal e chama
                 Vector3 posMotor = new Vector3(0.58f * lado, -0.04f, -0.85f);
                 Parte(PrimitiveType.Cylinder, "Motor", posMotor, new Vector3(90f, 0f, 0f), new Vector3(0.38f, 0.72f, 0.38f), metal);
                 Parte(PrimitiveType.Cylinder, "Bocal", posMotor + new Vector3(0f, 0f, -0.73f), new Vector3(90f, 0f, 0f), new Vector3(0.32f, 0.03f, 0.32f), ciano);
                 motores.Add(CriarChama(posMotor + new Vector3(0f, 0f, -0.8f)));
 
-                // Luzes de navegação: vermelha à esquerda (bombordo), verde à direita (estibordo)
+                // Vermelha à esquerda (bombordo), verde à direita (estibordo)
                 var luz = Parte(PrimitiveType.Sphere, lado < 0 ? "LuzBombordo" : "LuzEstibordo",
                     new Vector3(1.85f * lado, -0.04f, -1.15f), Vector3.zero, Vector3.one * 0.16f, lado < 0 ? vermelho : verde);
                 if (lado < 0) luzBombordo = luz.GetComponent<Renderer>();
@@ -698,7 +673,7 @@ namespace SistemaPlanetario.Fase2
             var go = new GameObject("Chama");
             go.transform.SetParent(visual, false);
             go.transform.localPosition = posLocal;
-            go.transform.localRotation = Quaternion.Euler(0f, 180f, 0f); // emite para trás
+            go.transform.localRotation = Quaternion.Euler(0f, 180f, 0f); // Emite para trás
 
             var ps = go.AddComponent<ParticleSystem>();
             ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
@@ -731,9 +706,7 @@ namespace SistemaPlanetario.Fase2
             return ps;
         }
 
-        // ===================================================================
-        //  Materiais
-        // ===================================================================
+        // Materiais
         private static Material MaterialLit(Color cor, float suavidade, float metalico)
         {
             Shader sh = Shader.Find("Universal Render Pipeline/Lit");
@@ -771,9 +744,7 @@ namespace SistemaPlanetario.Fase2
             return g;
         }
 
-        // ===================================================================
-        //  Teclado (Input System ou Input antigo)
-        // ===================================================================
+        // Teclado (Input System ou Input antigo)
         private static bool Tecla(string nome)
         {
 #if ENABLE_INPUT_SYSTEM

@@ -1,23 +1,9 @@
-// =====================================================================
-//  Lua.cs  —  símbolo  l  (Lua)
-//  Variação escolhida: V1 "Cinzenta com crateras".
-//
-//  Uma pequena esfera cinzenta com crateras, iluminada pela estrela.
-//  A lua tem de ser FILHA do corpo que a antecede na palavra (é isso
-//  que o "[" do L-System indica). O movimento à volta desse corpo é
-//  feito pelo componente Orbita, que este script adiciona sozinho.
-//
-//  Como usar (dentro de um ramo [ ], com "pai" = corpo no topo da pilha):
-//      var go = new GameObject("l");
-//      go.transform.SetParent(pai, false);
-//      go.AddComponent<Lua>().Configurar(0.13f, 1.25f, indiceLua);
-//  indiceLua = 0 para a 1.ª lua do corpo, 1 para a 2.ª, etc.
-//  (cada lua fica a uma distância, velocidade e inclinação diferentes)
-// =====================================================================
 using UnityEngine;
 
 namespace SistemaPlanetario.Visuais
 {
+    // Visual de uma lua cinzenta com crateras (símbolos l / La); configura automaticamente uma Orbita
+    // em torno do corpo pai com distância, velocidade e inclinação diferenciadas por índice.
     public class Lua : MonoBehaviour
     {
         [Tooltip("Raio da lua em unidades do mundo.")]
@@ -32,6 +18,16 @@ namespace SistemaPlanetario.Visuais
         private Transform superficie;
         private bool construida = false;
 
+        private void Start()
+        {
+            if (!construida) Construir();
+        }
+
+        private void Update()
+        {
+            if (construida) superficie.Rotate(0f, 30f * Time.deltaTime, 0f, Space.Self);
+        }
+
         public void Configurar(float raioLua, float distanciaPai, int indiceLua)
         {
             raio = raioLua;
@@ -40,23 +36,15 @@ namespace SistemaPlanetario.Visuais
             Construir();
         }
 
-        private void Start()
-        {
-            if (!construida) Construir();
-        }
-
         private void Construir()
         {
             VisualUtils.LimparFilhos(transform);
 
-            // ---- Esfera com crateras ----
             var tex = Texturas.Crateras("#9a9a9a", "#5a5a5a", "#c8c8c8", 50);
             superficie = VisualUtils.CriarEsfera(transform, "Superficie", raio,
                 VisualUtils.MaterialComLuz(tex, 0.05f)).transform;
 
-            // ---- Órbita à volta do pai ----
-            // Cada lua seguinte fica mais longe, mais lenta, com outra inclinação
-            // e começa do lado oposto, para não se sobreporem.
+            // Cada lua seguinte fica mais afastada, mais lenta, com inclinação alternada e fase oposta
             var orbita = GetComponent<Orbita>();
             if (orbita == null) orbita = gameObject.AddComponent<Orbita>();
             orbita.raio = distancia + indice * 0.35f;
@@ -65,11 +53,6 @@ namespace SistemaPlanetario.Visuais
             orbita.inclinacao = indice % 2 == 0 ? -12f : 20f;
 
             construida = true;
-        }
-
-        private void Update()
-        {
-            if (construida) superficie.Rotate(0f, 30f * Time.deltaTime, 0f, Space.Self);
         }
     }
 }

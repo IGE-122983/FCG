@@ -1,68 +1,19 @@
 using System.Collections;
 using System.Collections.Generic;
-using UnityEngine;
 using SistemaPlanetario.Visuais;
+using UnityEngine;
 
+// Anima as transições visuais entre passos consecutivos do L-System da Fase 1.
 public class Transicoes : MonoBehaviour
 {
     private Coroutine transicao;
-    private Interpretador.Passo transDe, transPara; // passo k e passo k+1
+    private Interpretador.Passo transDe, transPara; // Passo k e passo k+1
     private bool transFrente;                         // true = k -> k+1, false = k+1 -> k
-    private List<int>[] transFilhos;                  // para cada elemento de transDe, os índices dos filhos em transPara
+    private List<int>[] transFilhos;                  // Para cada elemento de transDe, índices dos filhos em transPara
 
     public bool EmTransicao => transicao != null;
 
-    public void IniciarTransicao(
-        Interpretador.Passo passoVisivel,
-        Interpretador.Passo novoPasso,
-        bool paraAFrente,
-        float duracaoTransicao,
-        LSystem motor)
-    {
-        TerminarTransicao();
-
-        // As regras dizem sempre como o passo k vira o passo k+1.
-        // A andar para trás, o passo novo é o k e o que está visível é o k+1.
-        transDe = paraAFrente ? passoVisivel : novoPasso;
-        transPara = paraAFrente ? novoPasso : passoVisivel;
-        transFrente = paraAFrente;
-        transFilhos = Linhagem(transDe, transPara, motor);
-
-        PrepararTransicao();
-        AplicarTransicao(paraAFrente ? 0f : 1f);
-        transicao = StartCoroutine(ExecutarTransicao(duracaoTransicao));
-    }
-
-    // Para cada símbolo do passo k, que símbolos do passo k+1 nasceram dele.
-    // Ex.: "p d3" -> "e D d2": p deu [e], d3 deu [D, d2].
-    private List<int>[] Linhagem(Interpretador.Passo de, Interpretador.Passo para, LSystem motor)
-    {
-        var filhos = new List<int>[de.elementos.Count];
-        int j = 0;
-
-        for (int i = 0; i < de.elementos.Count; i++)
-        {
-            string token = de.elementos[i].token;
-            int n = 1;
-
-            // Procura a regra correspondente no motor
-            // (mantém compatibilidade com sucessor separado por espaços)
-            if (motor != null)
-            {
-                // Se houver várias regras para o mesmo predecessor, usa a primeira aplicável
-                // ou corresponde ao token exato
-                // Nota: expõe ou consulta as produções conforme necessário
-            }
-
-            filhos[i] = new List<int>();
-            for (int f = 0; f < n && j < para.elementos.Count; f++, j++)
-                filhos[i].Add(j);
-        }
-
-        return filhos;
-    }
-
-    // Sobrecarga direta recebendo o dicionário/lista de sucessores do passo anterior
+    // Inicia a transição usando um mapa direto de sucessores por token
     public void IniciarTransicaoComMapa(
         Interpretador.Passo passoVisivel,
         Interpretador.Passo novoPasso,
@@ -80,6 +31,38 @@ public class Transicoes : MonoBehaviour
         PrepararTransicao();
         AplicarTransicao(paraAFrente ? 0f : 1f);
         transicao = StartCoroutine(ExecutarTransicao(duracaoTransicao));
+    }
+
+    // Acaba a transição em curso e mantém apenas o passo de chegada no estado normal
+    public void TerminarTransicao()
+    {
+        if (transDe == null) return;
+
+        if (transicao != null)
+        {
+            StopCoroutine(transicao);
+            transicao = null;
+        }
+
+        Interpretador.Passo chegada = transFrente ? transPara : transDe;
+        Interpretador.Passo saida = transFrente ? transDe : transPara;
+
+        if (saida.raiz != null)
+            Destroy(saida.raiz.gameObject);
+
+        foreach (var e in chegada.elementos)
+        {
+            if (e.go == null) continue;
+            e.go.SetActive(true);
+            e.go.GetComponent<Transicionavel>().Repor();
+
+            Anel anel = e.go.GetComponent<Anel>();
+            if (anel != null) { anel.formacao = 1f; anel.agrupar = 0f; }
+        }
+
+        transDe = null;
+        transPara = null;
+        transFilhos = null;
     }
 
     private List<int>[] LinhagemComMapa(
@@ -113,7 +96,7 @@ public class Transicoes : MonoBehaviour
                transPara.elementos[transFilhos[i][0]].token == transDe.elementos[i].token;
     }
 
-    // Antes de animar: os corpos novos continuam na órbita onde estavam os antigos
+    // Garante continuidade das órbitas entre o passo antigo e o novo antes de animar
     private void PrepararTransicao()
     {
         for (int i = 0; i < transDe.elementos.Count; i++)
@@ -127,7 +110,6 @@ public class Transicoes : MonoBehaviour
             GameObject goVisivel = transFrente ? goDe : goPara;
             GameObject goNovo = transFrente ? goPara : goDe;
 
-            // Continuidade das órbitas (corpo e luas)
             CopiarOrbitas(goVisivel, goNovo);
 
             // Símbolo igual: mostra-se só o objeto novo, que é idêntico (mesma semente)
@@ -162,38 +144,6 @@ public class Transicoes : MonoBehaviour
 
         transicao = null;
         TerminarTransicao();
-    }
-
-    // Acaba a transição em curso: fica só o passo de chegada, no estado normal
-    public void TerminarTransicao()
-    {
-        if (transDe == null) return;
-
-        if (transicao != null)
-        {
-            StopCoroutine(transicao);
-            transicao = null;
-        }
-
-        Interpretador.Passo chegada = transFrente ? transPara : transDe;
-        Interpretador.Passo saida = transFrente ? transDe : transPara;
-
-        if (saida.raiz != null)
-            Destroy(saida.raiz.gameObject);
-
-        foreach (var e in chegada.elementos)
-        {
-            if (e.go == null) continue;
-            e.go.SetActive(true);
-            e.go.GetComponent<Transicionavel>().Repor();
-
-            Anel anel = e.go.GetComponent<Anel>();
-            if (anel != null) { anel.formacao = 1f; anel.agrupar = 0f; }
-        }
-
-        transDe = null;
-        transPara = null;
-        transFilhos = null;
     }
 
     // Suavização (começa e acaba devagar)

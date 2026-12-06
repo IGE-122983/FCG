@@ -3,17 +3,20 @@ using UnityEngine;
 
 namespace SistemaPlanetario.Fase2
 {
-    // Anima a órbita (beta) e a rotação própria (alfa) dos planetesimais,
-    // proto-planetas, planetas e luas. Guarda o ângulo de cada corpo pela
-    // sua linhagem, para a fase se manter nas transições Pc -> Pb -> Pa.
+    // Anima a órbita (beta) e a rotação própria (alfa) dos corpos da Fase 2, preservando
+    // o ângulo acumulado por linhagem nas transições Pc -> Pb -> Pa.
     public class AnimadorOrbitalFase2 : MonoBehaviour
     {
         public const float VelocidadeMinima = 1f;
-        public const float VelocidadeMaxima = 10000f;   // x10^4 (enunciado)
+        public const float VelocidadeMaxima = 10000f;
 
         [Header("Velocidade da animação")]
         [Range(VelocidadeMinima, VelocidadeMaxima)]
         [SerializeField] private float multiplicadorVelocidade = 1f;
+
+        private readonly Dictionary<int, float> anguloOrbita = new Dictionary<int, float>();
+        private readonly Dictionary<int, float> anguloRotacao = new Dictionary<int, float>();
+        private readonly List<InterpretadorFase2.CorpoEstelarInfo> corpos = new List<InterpretadorFase2.CorpoEstelarInfo>();
 
         public float MultiplicadorVelocidade
         {
@@ -25,11 +28,20 @@ namespace SistemaPlanetario.Fase2
         public bool FaseInicialAleatoria { get; set; } = true;
         public int SementeOrbita { get; set; } = 12345;
 
-        private readonly Dictionary<int, float> anguloOrbita = new Dictionary<int, float>();
-        private readonly Dictionary<int, float> anguloRotacao = new Dictionary<int, float>();
-        private readonly List<InterpretadorFase2.CorpoEstelarInfo> corpos = new List<InterpretadorFase2.CorpoEstelarInfo>();
+        private void Update()
+        {
+            float dt = Time.deltaTime * multiplicadorVelocidade;
 
-        // Esquece as fases guardadas (reset, nova semente, mudança de modo da fase)
+            foreach (var c in corpos)
+            {
+                if (c == null) continue;
+                anguloOrbita[c.linhagem] += c.velocidadeOrbitaRadPorSeg * dt;
+                anguloRotacao[c.linhagem] += c.velocidadeRotacaoRadPorSeg * dt;
+                Aplicar(c);
+            }
+        }
+
+        // Esquece as fases guardadas (reset, nova semente ou mudança de modo da fase)
         public void Esquecer()
         {
             anguloOrbita.Clear();
@@ -59,31 +71,18 @@ namespace SistemaPlanetario.Fase2
         {
             if (!FaseInicialAleatoria) return 0f;
 
-            // Gerador próprio por corpo: a mesma semente dá sempre as mesmas fases
+            // Gerador determinístico por linhagem: a mesma semente produz sempre as mesmas fases
             var rng = new System.Random(unchecked(SementeOrbita * 73856093 ^ linhagem * 19349663));
             return (float)(rng.NextDouble() * Mathf.PI * 2.0);
         }
 
-        private void Update()
-        {
-            float dt = Time.deltaTime * multiplicadorVelocidade;
-
-            foreach (var c in corpos)
-            {
-                if (c == null) continue;
-                anguloOrbita[c.linhagem] += c.velocidadeOrbitaRadPorSeg * dt;
-                anguloRotacao[c.linhagem] += c.velocidadeRotacaoRadPorSeg * dt;
-                Aplicar(c);
-            }
-        }
-
         private void Aplicar(InterpretadorFase2.CorpoEstelarInfo c)
         {
-            // Órbita em torno do eixo y do referencial
+            // Órbita em torno do eixo Y do referencial
             Quaternion orbita = Quaternion.AngleAxis(anguloOrbita[c.linhagem] * Mathf.Rad2Deg, Vector3.up);
             c.pivotOrbita.localRotation = orbita;
 
-            // Rotação própria 
+            // Rotação própria
             Quaternion rotacao = Quaternion.AngleAxis(anguloRotacao[c.linhagem] * Mathf.Rad2Deg, c.eixoRotacaoLocal);
             c.transform.localRotation = Quaternion.Inverse(orbita) * rotacao;
         }

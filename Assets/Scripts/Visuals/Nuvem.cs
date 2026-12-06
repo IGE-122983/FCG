@@ -1,27 +1,14 @@
-// =====================================================================
-//  Nuvem.cs  —  símbolo  n  (Nuvem de gás e poeira, axioma)
-//  Variação escolhida: V1 "Nebulosa difusa".
-//
-//  A nuvem é feita com dois sistemas de partículas sobrepostos:
-//    1. Bruma : poucas partículas MUITO grandes e quase transparentes,
-//               que dão o volume difuso e a cor de fundo.
-//    2. Pó    : muitas partículas pequenas e brilhantes, que dão o
-//               detalhe e o "grão".
-//  As posições seguem uma distribuição normal (Gauss), por isso o
-//  centro é mais denso e as bordas esbatem-se naturalmente.
-//  A nuvem é ligeiramente achatada em Y e roda devagar sobre si mesma.
-//
-//  Como usar (no intérprete da palavra):
-//      var go = new GameObject("n");
-//      go.AddComponent<Nuvem>().Configurar(3.5f * r);
-//  O enunciado pede "dimensão proporcional ao maior r".
-// =====================================================================
 using UnityEngine;
 
 namespace SistemaPlanetario.Visuais
 {
+    // Visual da nebulosa difusa inicial (símbolos n / Nv), composto por partículas grandes de bruma
+    // e grãos de pó distribuídos segundo uma distribuição normal achatada em Y.
     public class Nuvem : MonoBehaviour
     {
+        private static readonly string[] CoresBruma = { "#5b4bd6", "#9a4bd6", "#d66a4b", "#3f6bd6" };
+        private static readonly string[] CoresPo = { "#8f7bff", "#c58bff", "#ff9a6b", "#6f9bff", "#ffffff" };
+
         [Header("Forma")]
         [Tooltip("Raio aproximado da nuvem (unidades do mundo). Ex.: 3.5 × r.")]
         public float raio = 14f;
@@ -37,11 +24,17 @@ namespace SistemaPlanetario.Visuais
         [Tooltip("Velocidade de rotação em graus por segundo.")]
         public float velocidadeRotacao = 3f;
 
-        // Paletas de cor (iguais às do mockup HTML)
-        private static readonly string[] CoresBruma = { "#5b4bd6", "#9a4bd6", "#d66a4b", "#3f6bd6" };
-        private static readonly string[] CoresPo = { "#8f7bff", "#c58bff", "#ff9a6b", "#6f9bff", "#ffffff" };
-
         private bool construida = false;
+
+        private void Start()
+        {
+            if (!construida) Construir();
+        }
+
+        private void Update()
+        {
+            transform.Rotate(0f, -velocidadeRotacao * Time.deltaTime, 0f, Space.Self);
+        }
 
         /// <summary>Define o raio e (re)constrói a nuvem.</summary>
         public void Configurar(float raioNuvem)
@@ -50,23 +43,10 @@ namespace SistemaPlanetario.Visuais
             Construir();
         }
 
-        private void Start()
-        {
-            // Se ninguém chamou Configurar(), constrói com os valores do Inspector
-            if (!construida) Construir();
-        }
-
-        private void Update()
-        {
-            // Rotação lenta em torno do eixo vertical
-            transform.Rotate(0f, -velocidadeRotacao * Time.deltaTime, 0f, Space.Self);
-        }
-
         private void Construir()
         {
             VisualUtils.LimparFilhos(transform);
 
-            // ---- 1. Bruma (grande e quase invisível, modo aditivo) ----
             var bruma = VisualUtils.CriarSistema(transform, "Bruma",
                 VisualUtils.MaterialParticulas(true), particulasBruma);
             var pBruma = new ParticleSystem.Particle[particulasBruma];
@@ -77,7 +57,6 @@ namespace SistemaPlanetario.Visuais
             }
             VisualUtils.Preencher(bruma, pBruma);
 
-            // ---- 2. Pó (pequeno e brilhante, modo aditivo) ----
             var po = VisualUtils.CriarSistema(transform, "Po",
                 VisualUtils.MaterialParticulas(true), particulasPo);
             var pPo = new ParticleSystem.Particle[particulasPo];
@@ -92,10 +71,7 @@ namespace SistemaPlanetario.Visuais
             construida = true;
         }
 
-        /// <summary>
-        /// Posição aleatória dentro da nuvem: distribuição normal em cada
-        /// eixo (desvio de 45% do raio em X/Z e menos em Y, pelo achatamento).
-        /// </summary>
+        // Desvio padrão de 45% do raio em X/Z e reduzido em Y pelo achatamento
         private Vector3 PosicaoAleatoria()
         {
             float s = raio * 0.45f;

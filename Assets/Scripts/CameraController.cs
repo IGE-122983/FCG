@@ -1,7 +1,8 @@
-using UnityEngine.EventSystems;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 
+// Controla a câmara orbital livre em torno de um alvo (rotação, zoom e translação).
 public class CameraController : MonoBehaviour
 {
     [Header("Camera Settings")]
@@ -26,30 +27,21 @@ public class CameraController : MonoBehaviour
         }
 
         Vector3 direction = transform.position - target.position;
-
         distance = direction.magnitude;
-
-        rotationX = Mathf.Atan2(
-            direction.x, direction.z
-        ) * Mathf.Rad2Deg;
-
-        rotationY = Mathf.Asin(
-            direction.y / distance
-        ) * Mathf.Rad2Deg;
+        rotationX = Mathf.Atan2(direction.x, direction.z) * Mathf.Rad2Deg;
+        rotationY = Mathf.Asin(direction.y / distance) * Mathf.Rad2Deg;
 
         UpdateCameraPosition();
     }
 
     void LateUpdate()
     {
-         if (EventSystem.current != null &&
-        EventSystem.current.IsPointerOverGameObject())
-        return;
+        if (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject())
+            return;
 
         if (Mouse.current == null)
             return;
 
-        // Movimento do rato
         Vector2 mouseDelta = Mouse.current.delta.ReadValue();
 
         // Rotação com botão esquerdo
@@ -57,40 +49,30 @@ public class CameraController : MonoBehaviour
         {
             rotationX += mouseDelta.x * rotationSpeed * Time.deltaTime;
             rotationY -= mouseDelta.y * rotationSpeed * Time.deltaTime;
-
             rotationY = Mathf.Clamp(rotationY, -80f, 80f);
         }
 
         // Zoom com a roda do rato
         float scroll = Mouse.current.scroll.ReadValue().y;
-
         distance -= scroll * zoomSpeed * Time.deltaTime;
         distance = Mathf.Clamp(distance, minZoom, maxZoom);
 
-        /// Translação com botão direito
+        // Translação com botão direito
         if (Mouse.current.rightButton.isPressed)
         {
             Vector3 right = transform.right;
             Vector3 up = transform.up;
-
-            Vector3 deslocacao =
-                (right * mouseDelta.x + up * mouseDelta.y)
-                * panSpeed;
-
+            Vector3 deslocacao = (right * mouseDelta.x + up * mouseDelta.y) * panSpeed;
             target.position += deslocacao;
         }
+
         UpdateCameraPosition();
     }
 
     private void UpdateCameraPosition()
     {
-        Quaternion rotation = Quaternion.Euler(
-            rotationY, rotationX, 0f
-        );
-
-        Vector3 offset = rotation * new Vector3(
-            0f, 0f, -distance
-        );
+        Quaternion rotation = Quaternion.Euler(rotationY, rotationX, 0f);
+        Vector3 offset = rotation * new Vector3(0f, 0f, -distance);
 
         transform.position = target.position + offset;
         transform.rotation = rotation;

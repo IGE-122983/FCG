@@ -4,16 +4,15 @@ using UnityEngine;
 
 namespace SistemaPlanetario.Fase2
 {
-    // Um símbolo da palavra, com os seus parâmetros.
-    // Os objetos com órbita (Pc, Pb, Pa, La) levam a velocidade angular da
-    // rotação (alfa) e da órbita (beta) que vieram da produção que os gerou.
+    // Símbolo da palavra na Fase 2; os corpos orbitais (Pc, Pb, Pa, La) transportam
+    // as velocidades de rotação (alfa) e de órbita (beta) vindas da produção que os gerou.
     [Serializable]
     public class SimboloF2
     {
         public string id;
-        public float alfa;     // rotação própria (rad/s)
-        public float beta;     // órbita (rad/s)
-        public int linhagem;   // o mesmo corpo ao longo das transições Pc -> Pb -> Pa (para manter a fase)
+        public float alfa;     // Rotação própria (rad/s)
+        public float beta;     // Órbita (rad/s)
+        public int linhagem;   // Identifica o mesmo corpo ao longo das transições Pc -> Pb -> Pa
 
         public SimboloF2(string id, float alfa, float beta, int linhagem)
         {
@@ -26,12 +25,13 @@ namespace SistemaPlanetario.Fase2
         public override string ToString() => id;
     }
 
+    // Motor do L-System estocástico e paramétrico da Fase 2, com histórico determinístico por semente.
     public class LSystemEstocastico
     {
         private struct EstadoPasso
         {
             public List<SimboloF2> simbolos;
-            public UnityEngine.Random.State estadoRngAntesDoPasso; // guardado para recuar e voltar a gerar a mesma palavra
+            public UnityEngine.Random.State estadoRngAntesDoPasso; // Guardado para recuar e voltar a gerar a mesma palavra
             public int proximaLinhagem;
         }
 
@@ -47,7 +47,6 @@ namespace SistemaPlanetario.Fase2
         public string PalavraAtual => historico.Count > 0 ? string.Join(" ", historico[passoAtual].simbolos) : string.Empty;
         public bool Terminou { get; private set; }
 
-        // Em LSystemEstocastico.cs:
         public bool Inicializar(TextAsset ficheiro, int semente, out string erro)
         {
             if (ficheiro == null)
@@ -71,6 +70,7 @@ namespace SistemaPlanetario.Fase2
             ReiniciarComSemente(semente);
             return true;
         }
+
         public void ReiniciarComSemente(int novaSemente)
         {
             if (config == null) return;
@@ -79,7 +79,7 @@ namespace SistemaPlanetario.Fase2
             historico.Clear();
             passoAtual = 0;
 
-            // Estado inicial do gerador, sem estragar o gerador global do Unity
+            // Isola o gerador da derivação para não afetar o gerador global do Unity
             UnityEngine.Random.State backup = UnityEngine.Random.state;
             UnityEngine.Random.InitState(sementeDerivacao);
             UnityEngine.Random.State estadoInicial = UnityEngine.Random.state;
@@ -160,6 +160,17 @@ namespace SistemaPlanetario.Fase2
             return candidatas;
         }
 
+        // No ficheiro, todos os símbolos (incluindo [_ e _]) estão separados por espaços
+        public static List<string> TokenizarPalavra(string palavra)
+        {
+            var tokens = new List<string>();
+            if (string.IsNullOrWhiteSpace(palavra))
+                return tokens;
+
+            tokens.AddRange(palavra.Split(new[] { ' ', '\t' }, StringSplitOptions.RemoveEmptyEntries));
+            return tokens;
+        }
+
         // Fim da evolução: nenhum símbolo da palavra tem produção no ficheiro
         private bool ExisteAlgumaProducaoAplicavel(List<SimboloF2> simbolos)
         {
@@ -182,7 +193,7 @@ namespace SistemaPlanetario.Fase2
                 List<ProducaoEstocastica> candidatas = ObterProducoesPara(simbolo.id);
                 if (candidatas.Count == 0)
                 {
-                    saida.Add(simbolo); // produção identidade
+                    saida.Add(simbolo); // Produção identidade
                     continue;
                 }
 
@@ -237,17 +248,6 @@ namespace SistemaPlanetario.Fase2
             }
 
             return candidatas[candidatas.Count - 1];
-        }
-
-        // No ficheiro, todos os símbolos (incluindo [_ e _]) estão separados por espaços
-        public static List<string> TokenizarPalavra(string palavra)
-        {
-            var tokens = new List<string>();
-            if (string.IsNullOrWhiteSpace(palavra))
-                return tokens;
-
-            tokens.AddRange(palavra.Split(new[] { ' ', '\t' }, StringSplitOptions.RemoveEmptyEntries));
-            return tokens;
         }
     }
 }

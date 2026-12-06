@@ -1,13 +1,14 @@
 using System.Collections.Generic;
-using UnityEngine;
 using SistemaPlanetario.Visuais;
+using UnityEngine;
 
+// Constrói na cena os elementos visuais correspondentes à palavra do L-System da Fase 1.
 public class Interpretador : MonoBehaviour
 {
     public class Elemento
     {
-        public string token;     // símbolo completo, tal como está na palavra
-        public string simbolo;   // símbolo principal: n, p, e, d3, d2, d1, D, M, N, P
+        public string token;     // Símbolo completo, tal como está na palavra
+        public string simbolo;   // Símbolo principal: n, p, e, d3, d2, d1, D, M, N, P
         public GameObject go;
     }
 
@@ -33,14 +34,11 @@ public class Interpretador : MonoBehaviour
 
         int indiceOrbita = 0;
         Transform ultimoCorpo = null;
-
         Stack<Transform> pilha = new Stack<Transform>();
+        Dictionary<Transform, int> luasPorCorpo = new Dictionary<Transform, int>();
 
-        Dictionary<Transform, int> luasPorCorpo =
-            new Dictionary<Transform, int>();
-
-        // Cada símbolo da palavra está separado por espaços (ex.: "e P[l][l] N M").
-        // Dentro de um símbolo podem existir ramos [ ] com luas.
+        // Cada símbolo da palavra está separado por espaços (ex.: "e P[l][l] N M");
+        // dentro de um token podem existir ramos [ ] com luas.
         string[] tokens = word.Split(
             new char[] { ' ' },
             System.StringSplitOptions.RemoveEmptyEntries
@@ -48,7 +46,7 @@ public class Interpretador : MonoBehaviour
 
         foreach (string token in tokens)
         {
-            // Separar o token em símbolos, incluindo [ e ] (d3, d2 e d1 contam como um só)
+            // Separa o token em símbolos, mantendo d3, d2 e d1 como um único símbolo
             List<string> simbolos = new List<string>();
 
             for (int i = 0; i < token.Length; i++)
@@ -68,7 +66,6 @@ public class Interpretador : MonoBehaviour
 
             Elemento elemento = null;
 
-            // Interpretar os símbolos
             foreach (string s in simbolos)
             {
                 if (s == "[")
@@ -85,9 +82,7 @@ public class Interpretador : MonoBehaviour
                     continue;
                 }
 
-                // Semente fixa por símbolo e órbita: o mesmo elemento sai sempre
-                // igual (a mesma nuvem, o mesmo planeta), em vez de ser sorteado
-                // de novo a cada passo.
+                // Semente fixa por símbolo e órbita para o mesmo elemento sair igual em todos os passos
                 int numeroDaLua = 0;
                 if (s == "l" && pilha.Count > 0 && luasPorCorpo.ContainsKey(pilha.Peek()))
                     numeroDaLua = luasPorCorpo[pilha.Peek()];
@@ -95,7 +90,7 @@ public class Interpretador : MonoBehaviour
 
                 GameObject go = new GameObject(s);
                 go.transform.SetParent(passo.raiz, false);
-                bool principal = true;   // false para as luas (pertencem ao corpo do token)
+                bool principal = true; // false para as luas (pertencem ao corpo do token)
 
                 switch (s)
                 {
@@ -139,12 +134,10 @@ public class Interpretador : MonoBehaviour
 
                         if (s == "M") go.AddComponent<Planetesimal>().Configurar(0.25f);
                         if (s == "N") go.AddComponent<ProtoPlaneta>().Configurar(0.45f);
-                        if (s == "P") go.AddComponent<SistemaPlanetario.Visuais.Planeta>().Configurar(0.7f);
+                        if (s == "P") go.AddComponent<Planeta>().Configurar(0.7f);
 
-                        // Os corpos ficam no contentor do passo (centro = posição da
-                        // estrela) e não dentro da estrela: a estrela tem escala 0.55,
-                        // o que encolhia as órbitas e os corpos e os tirava de cima
-                        // dos anéis onde se formaram.
+                        // Os corpos ficam no contentor do passo (e não dentro da estrela, que tem escala 0.55)
+                        // para não encolher as órbitas nem tirar os corpos de cima dos anéis.
                         Orbita orbita = go.AddComponent<Orbita>();
                         orbita.raio = radius * indiceOrbita;
                         orbita.velocidade = 40f / Mathf.Pow(indiceOrbita, 1.5f);
@@ -188,7 +181,7 @@ public class Interpretador : MonoBehaviour
                         break;
                 }
 
-                // O primeiro objeto do token é o que representa o símbolo nas transições
+                // O primeiro objeto do token representa o símbolo nas transições
                 if (principal && elemento == null)
                 {
                     go.AddComponent<Transicionavel>().Registar();
@@ -196,7 +189,7 @@ public class Interpretador : MonoBehaviour
                 }
             }
 
-            // Guardar sempre um elemento por token, para a ordem bater certo com a palavra
+            // Guarda sempre um elemento por token para manter o alinhamento com a palavra
             passo.elementos.Add(elemento ?? new Elemento { token = token, simbolo = token, go = null });
         }
 

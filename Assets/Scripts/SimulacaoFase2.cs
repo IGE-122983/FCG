@@ -7,6 +7,7 @@ using UnityEngine.UI;
 
 namespace SistemaPlanetario.Fase2
 {
+    // Controla a simulação estocástica da Fase 2, UI, sementes, seleção de configurações e velocidade orbital.
     [RequireComponent(typeof(InterpretadorFase2))]
     [RequireComponent(typeof(AnimadorOrbitalFase2))]
     public class SimulacaoFase2 : MonoBehaviour
@@ -37,7 +38,7 @@ namespace SistemaPlanetario.Fase2
         [SerializeField] private Button nextButton;
         [SerializeField] private Button previousButton;
         [SerializeField] private Button playButton;
-        [SerializeField] private Button resetButton;    
+        [SerializeField] private Button resetButton;
 
         [Header("UI das sementes e da fase")]
         [SerializeField] private TMP_InputField sementeDerivacaoInput;
@@ -52,40 +53,16 @@ namespace SistemaPlanetario.Fase2
         [Header("Feedback na Tela")]
         [SerializeField] private TMP_Text mensagemFeedbackText;
         [SerializeField] private float duracaoMensagem = 4f;
-        private Coroutine mensagemCoroutine;
 
-        private void MostrarMensagem(string texto, bool sucesso)
-        {
-            if (mensagemFeedbackText == null) return;
-
-            mensagemFeedbackText.text = texto;
-            // Verde/dourado claro para sucesso, vermelho suave para erro
-            mensagemFeedbackText.color = sucesso
-                ? new Color(0.45f, 0.90f, 0.55f, 1f)
-                : new Color(0.95f, 0.35f, 0.35f, 1f);
-
-            if (mensagemCoroutine != null)
-                StopCoroutine(mensagemCoroutine);
-
-            mensagemCoroutine = StartCoroutine(LimparMensagemDepois(sucesso ? duracaoMensagem : duracaoMensagem + 2f));
-        }
-
-        private IEnumerator LimparMensagemDepois(float segundos)
-        {
-            yield return new WaitForSeconds(segundos);
-            if (mensagemFeedbackText != null)
-                mensagemFeedbackText.text = string.Empty;
-            mensagemCoroutine = null;
-        }
         private readonly LSystemEstocastico motor = new LSystemEstocastico();
         private InterpretadorFase2 interpretador;
         private AnimadorOrbitalFase2 animador;
-        private IluminacaoSistemaFase2 iluminacao;   // luz da estrela: lado de dia / lado de noite
-        private LinhasOrbitaFase2 linhasOrbita;      // linha da órbita de cada planeta e lua (tecla O)
-
+        private IluminacaoSistemaFase2 iluminacao; // Luz da estrela: lado de dia / lado de noite
+        private LinhasOrbitaFase2 linhasOrbita;    // Linha da órbita de cada planeta e lua (tecla O)
         private InterpretadorFase2.PassoCena passoAtualCena;
         private bool isPlaying;
         private Coroutine playCoroutine;
+        private Coroutine mensagemCoroutine;
 
         public float VelocidadeAnimacao
         {
@@ -98,7 +75,7 @@ namespace SistemaPlanetario.Fase2
             interpretador = GetComponent<InterpretadorFase2>();
             animador = GetComponent<AnimadorOrbitalFase2>();
 
-            // A iluminação é criada aqui para não ser preciso mexer na cena
+            // A iluminação e as linhas de órbita são criadas aqui para não ser preciso mexer na cena
             iluminacao = GetComponent<IluminacaoSistemaFase2>();
             if (iluminacao == null) iluminacao = gameObject.AddComponent<IluminacaoSistemaFase2>();
 
@@ -131,20 +108,6 @@ namespace SistemaPlanetario.Fase2
                 carregarFicheiroExternoButton.onClick.AddListener(AbrirExploradorFicheiros);
         }
 
-        private void OnDisable()
-        {
-            if (velocidadeSlider != null) velocidadeSlider.onValueChanged.RemoveListener(OnSliderVelocidade);
-            if (sementeDerivacaoInput != null) sementeDerivacaoInput.onEndEdit.RemoveListener(DefinirSementeDerivacaoTexto);
-            if (sementeOrbitaInput != null) sementeOrbitaInput.onEndEdit.RemoveListener(DefinirSementeOrbitaTexto);
-            if (faseAleatoriaToggle != null) faseAleatoriaToggle.onValueChanged.RemoveListener(DefinirFaseAleatoria);
-
-            if (configDropdown != null)
-                configDropdown.onValueChanged.RemoveListener(SelecionarConfigPorIndice);
-
-            if (carregarFicheiroExternoButton != null)
-                carregarFicheiroExternoButton.onClick.RemoveListener(AbrirExploradorFicheiros);
-        }
-
         private void Start()
         {
             ConfigurarDropdownFicheiros();
@@ -169,26 +132,18 @@ namespace SistemaPlanetario.Fase2
                 MostrarMensagem($"Carregado: {ficheiroConfiguracao.name}", true);
         }
 
-        // ---------------------------------------------------------------
-        //  Seleção de Ficheiro de Configuração
-        // ---------------------------------------------------------------
-        private void ConfigurarDropdownFicheiros()
+        private void OnDisable()
         {
-            if (ficheiroConfiguracao != null && !ficheirosDisponiveis.Contains(ficheiroConfiguracao))
-                ficheirosDisponiveis.Insert(0, ficheiroConfiguracao);
+            if (velocidadeSlider != null) velocidadeSlider.onValueChanged.RemoveListener(OnSliderVelocidade);
+            if (sementeDerivacaoInput != null) sementeDerivacaoInput.onEndEdit.RemoveListener(DefinirSementeDerivacaoTexto);
+            if (sementeOrbitaInput != null) sementeOrbitaInput.onEndEdit.RemoveListener(DefinirSementeOrbitaTexto);
+            if (faseAleatoriaToggle != null) faseAleatoriaToggle.onValueChanged.RemoveListener(DefinirFaseAleatoria);
 
-            if (configDropdown == null) return;
+            if (configDropdown != null)
+                configDropdown.onValueChanged.RemoveListener(SelecionarConfigPorIndice);
 
-            configDropdown.ClearOptions();
-            var opcoes = new List<string>();
-            foreach (var f in ficheirosDisponiveis)
-                opcoes.Add(f != null ? f.name : "Sem nome");
-
-            configDropdown.AddOptions(opcoes);
-
-            int idxAtual = ficheirosDisponiveis.IndexOf(ficheiroConfiguracao);
-            if (idxAtual >= 0)
-                configDropdown.SetValueWithoutNotify(idxAtual);
+            if (carregarFicheiroExternoButton != null)
+                carregarFicheiroExternoButton.onClick.RemoveListener(AbrirExploradorFicheiros);
         }
 
         public void SelecionarConfigPorIndice(int indice)
@@ -235,14 +190,6 @@ namespace SistemaPlanetario.Fase2
 #endif
         }
 
-        // ---------------------------------------------------------------
-        //  Velocidade da animação (x1 a x10^4)
-        // ---------------------------------------------------------------
-        private void OnSliderVelocidade(float valorLog)
-        {
-            AplicarVelocidade(Mathf.Pow(10f, valorLog));
-        }
-
         public void AplicarVelocidade(float novaVelocidade)
         {
             velocidadeAnimacao = Mathf.Clamp(novaVelocidade, AnimadorOrbitalFase2.VelocidadeMinima, AnimadorOrbitalFase2.VelocidadeMaxima);
@@ -261,9 +208,6 @@ namespace SistemaPlanetario.Fase2
             playInterval = Mathf.Max(0.05f, segundos);
         }
 
-        // ---------------------------------------------------------------
-        //  Sementes e fase inicial
-        // ---------------------------------------------------------------
         public void DefinirSementeDerivacao(int novaSemente)
         {
             sementeDerivacao = novaSemente;
@@ -300,33 +244,9 @@ namespace SistemaPlanetario.Fase2
             if (faseAleatoriaToggle != null) faseAleatoriaToggle.SetIsOnWithoutNotify(faseInicialAleatoria);
         }
 
-        private void ReiniciarFases()
-        {
-            ConfigurarNaveEAnimador();
-            animador.Esquecer();
-            ReconstruirPassoAtual();
-            AtualizarUI();
-        }
-
-        // ---------------------------------------------------------------
-        //  Passos
-        // ---------------------------------------------------------------
         public void NextStep()
         {
             AvancarInterno();
-        }
-
-        private bool AvancarInterno()
-        {
-            if (!motor.AvancarPasso())
-            {
-                AtualizarUI();
-                return false;
-            }
-
-            ReconstruirPassoAtual();
-            AtualizarUI();
-            return true;
         }
 
         public void PreviousStep()
@@ -356,21 +276,6 @@ namespace SistemaPlanetario.Fase2
                 isPlaying = true;
                 playCoroutine = StartCoroutine(PlayEvolution());
             }
-        }
-
-        private IEnumerator PlayEvolution()
-        {
-            while (!motor.Terminou)
-            {
-                if (!AvancarInterno())
-                    break;
-
-                yield return new WaitForSeconds(Mathf.Max(0.05f, playInterval));
-            }
-
-            isPlaying = false;
-            playCoroutine = null;
-            AtualizarUI();
         }
 
         public void ResetSystem()
@@ -404,6 +309,66 @@ namespace SistemaPlanetario.Fase2
             if (naveEspacial != null)
                 naveEspacial.ReiniciarEstado();
 
+            AtualizarUI();
+        }
+
+        private void ConfigurarDropdownFicheiros()
+        {
+            if (ficheiroConfiguracao != null && !ficheirosDisponiveis.Contains(ficheiroConfiguracao))
+                ficheirosDisponiveis.Insert(0, ficheiroConfiguracao);
+
+            if (configDropdown == null) return;
+
+            configDropdown.ClearOptions();
+            var opcoes = new List<string>();
+            foreach (var f in ficheirosDisponiveis)
+                opcoes.Add(f != null ? f.name : "Sem nome");
+
+            configDropdown.AddOptions(opcoes);
+
+            int idxAtual = ficheirosDisponiveis.IndexOf(ficheiroConfiguracao);
+            if (idxAtual >= 0)
+                configDropdown.SetValueWithoutNotify(idxAtual);
+        }
+
+        private void OnSliderVelocidade(float valorLog)
+        {
+            AplicarVelocidade(Mathf.Pow(10f, valorLog));
+        }
+
+        private void ReiniciarFases()
+        {
+            ConfigurarNaveEAnimador();
+            animador.Esquecer();
+            ReconstruirPassoAtual();
+            AtualizarUI();
+        }
+
+        private bool AvancarInterno()
+        {
+            if (!motor.AvancarPasso())
+            {
+                AtualizarUI();
+                return false;
+            }
+
+            ReconstruirPassoAtual();
+            AtualizarUI();
+            return true;
+        }
+
+        private IEnumerator PlayEvolution()
+        {
+            while (!motor.Terminou)
+            {
+                if (!AvancarInterno())
+                    break;
+
+                yield return new WaitForSeconds(Mathf.Max(0.05f, playInterval));
+            }
+
+            isPlaying = false;
+            playCoroutine = null;
             AtualizarUI();
         }
 
@@ -444,9 +409,6 @@ namespace SistemaPlanetario.Fase2
             passoAtualCena = novo;
         }
 
-        // ---------------------------------------------------------------
-        //  UI
-        // ---------------------------------------------------------------
         private void AtualizarUI()
         {
             if (stepText != null)
@@ -464,10 +426,9 @@ namespace SistemaPlanetario.Fase2
             if (sementeOrbitaText != null)
                 sementeOrbitaText.text = faseInicialAleatoria ? $"Fase Órbita: aleatória ({sementeOrbita})" : "Fase Órbita: 0";
 
-            // Atualiza estado e aparência visual dos botões
             AtualizarEstadoBotao(nextButton, !motor.Terminou);
             AtualizarEstadoBotao(previousButton, motor.PassoAtual > 0);
-            AtualizarEstadoBotao(playButton,!motor.Terminou);
+            AtualizarEstadoBotao(playButton, !motor.Terminou);
             AtualizarEstadoBotao(resetButton, motor.PassoAtual > 0);
 
             AtualizarTextoVelocidade();
@@ -479,12 +440,12 @@ namespace SistemaPlanetario.Fase2
 
             botao.interactable = ativo;
 
-            // Garante que existe um CanvasGroup para baixar a opacidade do botão E do ícone/texto
+            // Garante um CanvasGroup para baixar a opacidade do botão e do ícone/texto
             CanvasGroup cg = botao.GetComponent<CanvasGroup>();
             if (cg == null)
                 cg = botao.gameObject.AddComponent<CanvasGroup>();
 
-            cg.alpha = ativo ? 1f : 0.25f; // 100% visível quando ativo, 25% opaco (apagado) quando desativado
+            cg.alpha = ativo ? 1f : 0.25f;
         }
 
         private string TextoVelocidade()
@@ -497,6 +458,29 @@ namespace SistemaPlanetario.Fase2
         {
             if (velocidadeText != null)
                 velocidadeText.text = $"Velocidade: {TextoVelocidade()}";
+        }
+
+        private void MostrarMensagem(string texto, bool sucesso)
+        {
+            if (mensagemFeedbackText == null) return;
+
+            mensagemFeedbackText.text = texto;
+            mensagemFeedbackText.color = sucesso
+                ? new Color(0.45f, 0.90f, 0.55f, 1f)
+                : new Color(0.95f, 0.35f, 0.35f, 1f);
+
+            if (mensagemCoroutine != null)
+                StopCoroutine(mensagemCoroutine);
+
+            mensagemCoroutine = StartCoroutine(LimparMensagemDepois(sucesso ? duracaoMensagem : duracaoMensagem + 2f));
+        }
+
+        private IEnumerator LimparMensagemDepois(float segundos)
+        {
+            yield return new WaitForSeconds(segundos);
+            if (mensagemFeedbackText != null)
+                mensagemFeedbackText.text = string.Empty;
+            mensagemCoroutine = null;
         }
     }
 }

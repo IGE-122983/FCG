@@ -1,28 +1,14 @@
-// =====================================================================
-//  VisualUtils.cs
-//  Funções partilhadas por todos os elementos visuais do sistema
-//  planetário (nuvem, disco, anéis, etc.).
-//
-//  - Gera em código a textura "bola suave" usada pelas partículas
-//    (assim não é preciso importar nenhuma imagem).
-//  - Cria materiais de partículas transparentes que funcionam tanto
-//    no pipeline Built-in como no URP.
-//  - Cria sistemas de partículas "estáticos": em vez de emitirem
-//    partículas ao longo do tempo, recebem de uma vez as posições que
-//    calculamos (é o que precisamos para desenhar formas como uma
-//    nuvem ou um disco).
-// =====================================================================
 using UnityEngine;
 using UnityEngine.Rendering;
 
 namespace SistemaPlanetario.Visuais
 {
+    // Utilitários partilhados pelos scripts visuais: textura suave procedural, materiais compatíveis
+    // com URP/Built-in, sistemas de partículas estáticos, esferas, malhas de rocha e matemática auxiliar.
     public static class VisualUtils
     {
-        // ---------------------------------------------------------------
-        // Textura suave (círculo branco que se desvanece para as bordas)
-        // ---------------------------------------------------------------
         private static Texture2D texturaSuave;
+        private static Mesh esferaBase;
 
         /// <summary>Textura partilhada; é criada só na primeira utilização.</summary>
         public static Texture2D TexturaSuave
@@ -34,43 +20,16 @@ namespace SistemaPlanetario.Visuais
             }
         }
 
-        private static Texture2D CriarTexturaSuave(int tamanho)
-        {
-            var tex = new Texture2D(tamanho, tamanho, TextureFormat.RGBA32, false);
-            tex.wrapMode = TextureWrapMode.Clamp;
-            float centro = (tamanho - 1) / 2f;
-
-            for (int y = 0; y < tamanho; y++)
-            {
-                for (int x = 0; x < tamanho; x++)
-                {
-                    // distância ao centro, normalizada entre 0 (centro) e 1 (borda)
-                    float d = Mathf.Sqrt((x - centro) * (x - centro) + (y - centro) * (y - centro)) / centro;
-                    float alfa = Mathf.Clamp01(1f - d);
-                    alfa = alfa * alfa;                       // queda suave (quadrática)
-                    tex.SetPixel(x, y, new Color(1f, 1f, 1f, alfa));
-                }
-            }
-            tex.Apply();
-            return tex;
-        }
-
-        // ---------------------------------------------------------------
-        // Material de partículas
-        // ---------------------------------------------------------------
         /// <summary>
-        /// Cria um material transparente para partículas.
-        /// aditivo = true  -> as cores somam-se (brilho, gás luminoso).
-        /// aditivo = false -> mistura normal (poeira, fumo opaco).
-        /// Tenta primeiro o shader do URP e, se não existir, o do Built-in.
+        /// Cria um material transparente para partículas (tenta URP primeiro e recua para Built-in).
         /// </summary>
         public static Material MaterialParticulas(bool aditivo)
         {
             string[] shaders =
             {
-                "Universal Render Pipeline/Particles/Unlit", // projetos URP
-                "Particles/Standard Unlit",                  // projetos Built-in
-                "Legacy Shaders/Particles/Additive",         // último recurso
+                "Universal Render Pipeline/Particles/Unlit",
+                "Particles/Standard Unlit",
+                "Legacy Shaders/Particles/Additive",
                 "Sprites/Default"
             };
 
@@ -88,29 +47,23 @@ namespace SistemaPlanetario.Visuais
 
             var mat = new Material(shader);
 
-            // Textura (o URP chama-lhe _BaseMap, o Built-in _MainTex)
             if (mat.HasProperty("_BaseMap")) mat.SetTexture("_BaseMap", TexturaSuave);
             if (mat.HasProperty("_MainTex")) mat.SetTexture("_MainTex", TexturaSuave);
 
-            // Tornar o material transparente (propriedades comuns aos dois pipelines)
-            if (mat.HasProperty("_Surface")) mat.SetFloat("_Surface", 1f);           // URP: transparente
-            if (mat.HasProperty("_Blend")) mat.SetFloat("_Blend", aditivo ? 2f : 0f); // URP: 2 = aditivo
-            if (mat.HasProperty("_Mode")) mat.SetFloat("_Mode", aditivo ? 4f : 2f);   // Built-in: 4 = aditivo
+            if (mat.HasProperty("_Surface")) mat.SetFloat("_Surface", 1f);
+            if (mat.HasProperty("_Blend")) mat.SetFloat("_Blend", aditivo ? 2f : 0f);
+            if (mat.HasProperty("_Mode")) mat.SetFloat("_Mode", aditivo ? 4f : 2f);
             mat.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha);
             mat.SetFloat("_DstBlend", (float)(aditivo ? BlendMode.One : BlendMode.OneMinusSrcAlpha));
-            mat.SetFloat("_ZWrite", 0f);  // partículas transparentes não escrevem profundidade
+            mat.SetFloat("_ZWrite", 0f);
             mat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
             mat.EnableKeyword("_ALPHABLEND_ON");
             mat.renderQueue = (int)RenderQueue.Transparent;
             return mat;
         }
 
-        // ---------------------------------------------------------------
-        // Sistema de partículas "estático"
-        // ---------------------------------------------------------------
         /// <summary>
-        /// Cria um GameObject filho com um ParticleSystem que não emite
-        /// sozinho. As partículas são depois colocadas com Preencher().
+        /// Cria um GameObject filho com um ParticleSystem estático preenchido via Preencher().
         /// </summary>
         public static ParticleSystem CriarSistema(Transform pai, string nome, Material material, int maxParticulas)
         {
@@ -125,20 +78,20 @@ namespace SistemaPlanetario.Visuais
             main.playOnAwake = false;
             main.maxParticles = maxParticulas;
             main.startSpeed = 0f;
-            main.startLifetime = 1e6f;                                  // praticamente eternas
-            main.simulationSpace = ParticleSystemSimulationSpace.Local; // rodam com o objeto pai
-            main.scalingMode = ParticleSystemScalingMode.Hierarchy;     // respeitam a escala do pai
+            main.startLifetime = 1e6f;
+            main.simulationSpace = ParticleSystemSimulationSpace.Local;
+            main.scalingMode = ParticleSystemScalingMode.Hierarchy;
 
             var emissao = ps.emission;
-            emissao.enabled = false;   // não emite nada sozinho
+            emissao.enabled = false;
 
             var forma = ps.shape;
             forma.enabled = false;
 
             var renderer = go.GetComponent<ParticleSystemRenderer>();
             renderer.material = material;
-            renderer.renderMode = ParticleSystemRenderMode.Billboard; // viradas sempre para a câmara
-            renderer.maxParticleSize = 5f; // permite partículas grandes quando a câmara se aproxima
+            renderer.renderMode = ParticleSystemRenderMode.Billboard;
+            renderer.maxParticleSize = 5f;
 
             return ps;
         }
@@ -163,13 +116,7 @@ namespace SistemaPlanetario.Visuais
             };
         }
 
-        // ---------------------------------------------------------------
-        // Brilho (halo luminoso à volta de estrelas e corpos quentes)
-        // ---------------------------------------------------------------
-        /// <summary>
-        /// Cria um halo: um sistema com UMA única partícula grande, suave e
-        /// aditiva, sempre virada para a câmara.
-        /// </summary>
+        /// <summary>Cria um halo com uma única partícula grande, suave e aditiva.</summary>
         public static ParticleSystem CriarBrilho(Transform pai, string nome, Color cor, float tamanho)
         {
             var ps = CriarSistema(pai, nome, MaterialParticulas(true), 1);
@@ -177,25 +124,19 @@ namespace SistemaPlanetario.Visuais
             return ps;
         }
 
-        // ---------------------------------------------------------------
-        // Esferas e materiais para corpos sólidos
-        // ---------------------------------------------------------------
         /// <summary>Cria uma esfera (sem collider) com o raio e material dados.</summary>
         public static GameObject CriarEsfera(Transform pai, string nome, float raio, Material material)
         {
             var go = GameObject.CreatePrimitive(PrimitiveType.Sphere);
             go.name = nome;
-            Object.Destroy(go.GetComponent<Collider>());          // não precisamos de física
+            Object.Destroy(go.GetComponent<Collider>());
             go.transform.SetParent(pai, false);
-            go.transform.localScale = Vector3.one * raio * 2f;    // a esfera primitiva tem raio 0.5
+            go.transform.localScale = Vector3.one * raio * 2f; // A esfera primitiva tem raio 0.5
             go.GetComponent<MeshRenderer>().sharedMaterial = material;
             return go;
         }
 
-        /// <summary>
-        /// Material SEM iluminação (a cor é sempre a mesma, como se emitisse luz).
-        /// Usado em estrelas e superfícies incandescentes.
-        /// </summary>
+        /// <summary>Material sem iluminação (estrelas e superfícies incandescentes).</summary>
         public static Material MaterialSemLuz(Texture2D textura, Color cor)
         {
             Shader shader = Shader.Find("Universal Render Pipeline/Unlit");
@@ -208,11 +149,7 @@ namespace SistemaPlanetario.Visuais
             return mat;
         }
 
-        /// <summary>
-        /// Material COM iluminação (reage à luz da estrela: lado de dia e lado de noite).
-        /// emissao: textura opcional das partes que brilham sozinhas (ex.: fendas de lava).
-        /// transparente: para camadas como as nuvens de um planeta.
-        /// </summary>
+        /// <summary>Material com iluminação (reage à luz da estrela), com emissão e transparência opcionais.</summary>
         public static Material MaterialComLuz(Texture2D textura, float suavidade = 0.05f,
             Texture2D emissao = null, float intensidadeEmissao = 1f, bool transparente = false)
         {
@@ -221,12 +158,10 @@ namespace SistemaPlanetario.Visuais
             if (!urp) shader = Shader.Find("Standard");
             var mat = new Material(shader);
 
-            // Textura base e "rugosidade" (smoothness baixa = superfície baça)
             mat.SetTexture(urp ? "_BaseMap" : "_MainTex", textura);
             mat.SetFloat(urp ? "_Smoothness" : "_Glossiness", suavidade);
             mat.SetFloat("_Metallic", 0f);
 
-            // Emissão (zonas que brilham mesmo sem luz)
             if (emissao != null)
             {
                 mat.EnableKeyword("_EMISSION");
@@ -235,7 +170,6 @@ namespace SistemaPlanetario.Visuais
                 mat.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
             }
 
-            // Transparência (mistura alfa normal)
             if (transparente)
             {
                 if (urp) { mat.SetFloat("_Surface", 1f); mat.SetFloat("_Blend", 0f); mat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT"); }
@@ -248,18 +182,9 @@ namespace SistemaPlanetario.Visuais
             return mat;
         }
 
-        // ---------------------------------------------------------------
-        // Malha de rocha irregular
-        // ---------------------------------------------------------------
-        private static Mesh esferaBase;
-
         /// <summary>
-        /// Gera uma rocha a partir de uma esfera: cada vértice é empurrado
-        /// para dentro/fora por uma soma de ondas em direções aleatórias.
-        /// Como o deslocamento depende só da posição, vértices repetidos
-        /// (nas costuras da esfera) mexem-se igual e não abrem buracos.
-        /// facetada = true: cada triângulo tem vértices próprios, o que dá
-        /// o aspeto "low-poly" de faces planas.
+        /// Gera uma rocha irregular a partir de uma esfera deslocada por soma de ondas senoidais;
+        /// com facetada = true separa vértices por triângulo para aspeto low-poly.
         /// </summary>
         public static Mesh MalhaRocha(float raio, float amplitude, Vector3 esticar, bool facetada = true)
         {
@@ -274,7 +199,6 @@ namespace SistemaPlanetario.Visuais
             int[] t = esferaBase.triangles;
             Vector2[] uv = esferaBase.uv;
 
-            // 6 "ondas" com direção, frequência e fase aleatórias
             const int ondas = 6;
             var dir = new Vector3[ondas];
             var freq = new float[ondas];
@@ -313,17 +237,10 @@ namespace SistemaPlanetario.Visuais
             return malha;
         }
 
-        // ---------------------------------------------------------------
-        // Pequenas utilidades matemáticas
-        // ---------------------------------------------------------------
-        /// <summary>
-        /// Número aleatório com distribuição normal (média 0, desvio 1),
-        /// pelo método de Box-Muller. Concentra valores perto do centro,
-        /// o que dá às nuvens um núcleo mais denso.
-        /// </summary>
+        /// <summary>Número aleatório com distribuição normal (média 0, desvio 1) pelo método de Box-Muller.</summary>
         public static float Gauss()
         {
-            float u = 1f - Random.value;  // evita log(0)
+            float u = 1f - Random.value; // Evita log(0)
             float v = Random.value;
             return Mathf.Sqrt(-2f * Mathf.Log(u)) * Mathf.Cos(2f * Mathf.PI * v);
         }
@@ -336,7 +253,7 @@ namespace SistemaPlanetario.Visuais
             return c;
         }
 
-        /// <summary>Destrói todos os filhos de um Transform (para reconstruir um elemento).</summary>
+        /// <summary>Destrói todos os filhos de um Transform.</summary>
         public static void LimparFilhos(Transform t)
         {
             for (int i = t.childCount - 1; i >= 0; i--)
@@ -344,6 +261,26 @@ namespace SistemaPlanetario.Visuais
                 if (Application.isPlaying) Object.Destroy(t.GetChild(i).gameObject);
                 else Object.DestroyImmediate(t.GetChild(i).gameObject);
             }
+        }
+
+        private static Texture2D CriarTexturaSuave(int tamanho)
+        {
+            var tex = new Texture2D(tamanho, tamanho, TextureFormat.RGBA32, false);
+            tex.wrapMode = TextureWrapMode.Clamp;
+            float centro = (tamanho - 1) / 2f;
+
+            for (int y = 0; y < tamanho; y++)
+            {
+                for (int x = 0; x < tamanho; x++)
+                {
+                    float d = Mathf.Sqrt((x - centro) * (x - centro) + (y - centro) * (y - centro)) / centro;
+                    float alfa = Mathf.Clamp01(1f - d);
+                    alfa = alfa * alfa; // Queda quadrática suave
+                    tex.SetPixel(x, y, new Color(1f, 1f, 1f, alfa));
+                }
+            }
+            tex.Apply();
+            return tex;
         }
     }
 }

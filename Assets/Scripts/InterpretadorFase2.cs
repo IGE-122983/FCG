@@ -1,13 +1,14 @@
 using System.Collections.Generic;
-using UnityEngine;
 using SistemaPlanetario.Visuais;
+using UnityEngine;
 
 namespace SistemaPlanetario.Fase2
 {
+    // Interpreta a palavra da Fase 2 com geometria da tartaruga 3D e pilha de referenciais locais.
     public class InterpretadorFase2 : MonoBehaviour
     {
-        // Estado da tartaruga: posição t e orientação h (frente), l (esquerda), u (cima).
-        // Sempre local ao sistema de referência atual.
+        // Estado da tartaruga: posição t e orientação h (frente), l (esquerda), u (cima),
+        // sempre local ao sistema de referência atual.
         public struct EstadoTartaruga
         {
             public Vector3 posicao; // t
@@ -49,11 +50,11 @@ namespace SistemaPlanetario.Fase2
             public string simbolo;
             public float massa;
             public float raio;
-            public float velocidadeRotacaoRadPorSeg;  // alfa
-            public float velocidadeOrbitaRadPorSeg;   // beta
-            public int linhagem;                      // mantém a fase entre Pc -> Pb -> Pa
-            public Vector3 eixoRotacaoLocal = Vector3.up; // u da tartaruga, no referencial onde está
-            public Transform pivotOrbita;             // roda em torno do eixo y do referencial (null = sem órbita)
+            public float velocidadeRotacaoRadPorSeg;     // alfa
+            public float velocidadeOrbitaRadPorSeg;      // beta
+            public int linhagem;                         // Mantém a fase entre Pc -> Pb -> Pa
+            public Vector3 eixoRotacaoLocal = Vector3.up; // Eixo u da tartaruga no referencial atual
+            public Transform pivotOrbita;                // Roda em torno do eixo Y do referencial (null = sem órbita)
         }
 
         public class PassoCena
@@ -78,8 +79,8 @@ namespace SistemaPlanetario.Fase2
             if (config == null || simbolos == null)
                 return passo;
 
-            Transform referencial = passo.raiz;            // sistema de referência global
-            CorpoEstelarInfo ultimoOrbital = null;         // último objeto com órbita neste referencial
+            Transform referencial = passo.raiz;     // Sistema de referência global
+            CorpoEstelarInfo ultimoOrbital = null;  // Último objeto com órbita neste referencial
             EstadoTartaruga t = EstadoTartaruga.Inicial();
             Stack<EntradaPilha> pilha = new Stack<EntradaPilha>();
             int n = 0;
@@ -88,30 +89,29 @@ namespace SistemaPlanetario.Fase2
             {
                 switch (s.id)
                 {
-                    // ---------- Estado da tartaruga ----------
+                    // Estado da tartaruga
                     case "ff": t.posicao += t.h * config.deslocamentoC; break;
-                    case "y+": t.RodarEmEixo(t.u, config.anguloA); break;   // vira à direita
-                    case "y-": t.RodarEmEixo(t.u, -config.anguloA); break;  // vira à esquerda
-                    case "x+": t.RodarEmEixo(t.l, -config.anguloA); break;  // inclina para baixo
-                    case "x-": t.RodarEmEixo(t.l, config.anguloA); break;   // inclina para cima
-                    case "z+": t.RodarEmEixo(t.h, config.anguloA); break;   // rola para a esquerda
-                    case "z-": t.RodarEmEixo(t.h, -config.anguloA); break;  // rola para a direita
+                    case "y+": t.RodarEmEixo(t.u, config.anguloA); break;   // Vira à direita
+                    case "y-": t.RodarEmEixo(t.u, -config.anguloA); break;  // Vira à esquerda
+                    case "x+": t.RodarEmEixo(t.l, -config.anguloA); break;  // Inclina para baixo
+                    case "x-": t.RodarEmEixo(t.l, config.anguloA); break;   // Inclina para cima
+                    case "z+": t.RodarEmEixo(t.h, config.anguloA); break;   // Rola para a esquerda
+                    case "z-": t.RodarEmEixo(t.h, -config.anguloA); break;  // Rola para a direita
 
-                    // ---------- Hierarquia de referenciais ----------
+                    // Hierarquia de referenciais
                     case "[_":
                     case "[":
                     {
                         pilha.Push(new EntradaPilha { tartaruga = t, referencial = referencial, ultimoOrbital = ultimoOrbital });
 
-                        // O novo referencial acompanha a órbita do objeto que o precede (filho do pivot
-                        // da órbita, não do corpo, para não rodar com a rotação própria do corpo).
-                        // Se esse objeto não existir, fica fixo em relação ao referencial atual.
+                        // O novo referencial acompanha a órbita do corpo que o precede (filho do pivot
+                        // e não do corpo, para não herdar a rotação própria).
                         Transform pai = ultimoOrbital != null ? ultimoOrbital.pivotOrbita : referencial;
 
                         GameObject goRef = new GameObject($"Referencial_{n++}");
                         goRef.transform.SetParent(pai, false);
                         goRef.transform.localPosition = t.posicao;
-                        // eixos z, x, y do novo referencial = h, -l, u da tartaruga
+                        // Eixos z, x, y do novo referencial = h, -l, u da tartaruga
                         goRef.transform.localRotation = Quaternion.LookRotation(t.h, t.u);
                         passo.objetosCriados.Add(goRef);
 
@@ -134,7 +134,7 @@ namespace SistemaPlanetario.Fase2
                         break;
                     }
 
-                    // ---------- Objetos estelares ----------
+                    // Objetos estelares
                     case "Nv":
                     {
                         GameObject go = CriarObjeto($"Nv_{n++}", referencial, t.posicao, passo);
@@ -161,8 +161,7 @@ namespace SistemaPlanetario.Fase2
                     case "G1":
                     case "R1":
                     {
-                        // Anel centrado na origem do referencial, no plano dos vetores h e l,
-                        // raio interior ||t|| e raio exterior ||t|| + d
+                        // Anel centrado na origem do referencial, no plano de h e l, com raio interior ||t||
                         bool gas = s.id == "G1";
                         float raioInterior = t.posicao.magnitude;
                         float largura = gas ? config.larguraGasDg : config.larguraRochasDr;
@@ -191,8 +190,8 @@ namespace SistemaPlanetario.Fase2
                         bool lua = s.id == "La";
                         float raio = lua ? config.raioLua : config.raioPlaneta;
 
-                        // Pivot na origem do referencial: a órbita é a rotação do pivot em torno do eixo y.
-                        // Raio da órbita = ||t|| porque o corpo fica na posição da tartaruga.
+                        // Pivot na origem do referencial: a órbita é a rotação do pivot em torno de Y
+                        // com raio ||t||.
                         GameObject pivot = new GameObject($"Orbita_{s.id}_{n}");
                         pivot.transform.SetParent(referencial, false);
                         passo.objetosCriados.Add(pivot);
@@ -202,17 +201,17 @@ namespace SistemaPlanetario.Fase2
                         corpo.transform.localPosition = t.posicao;
                         passo.objetosCriados.Add(corpo);
 
-                        // O visual fica num filho, para a rotação própria não mexer na posição
+                        // O visual fica num filho para a rotação própria não deslocar o corpo
                         GameObject visual = new GameObject("Visual");
                         visual.transform.SetParent(corpo.transform, false);
 
                         if (s.id == "Pc") visual.AddComponent<Planetesimal>().Configurar(raio);
                         else if (s.id == "Pb") visual.AddComponent<ProtoPlaneta>().Configurar(raio);
-                        else if (s.id == "Pa") visual.AddComponent<SistemaPlanetario.Visuais.Planeta>().Configurar(raio);
+                        else if (s.id == "Pa") visual.AddComponent<Planeta>().Configurar(raio);
                         else
                         {
                             visual.AddComponent<Lua>().Configurar(raio, 0f, 0);
-                            // A Lua da fase 1 traz a sua própria órbita; aqui quem anima é o AnimadorOrbitalFase2
+                            // A Lua da Fase 1 traz Orbita própria; na Fase 2 a animação é feita pelo AnimadorOrbitalFase2
                             var orbitaAntiga = visual.GetComponent<Orbita>();
                             if (orbitaAntiga != null) DestroyImmediate(orbitaAntiga);
                             visual.transform.localPosition = Vector3.zero;

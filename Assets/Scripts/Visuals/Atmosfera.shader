@@ -1,11 +1,6 @@
-// =====================================================================
-//  Atmosfera.shader  —  brilho na borda de um planeta (efeito Fresnel)
-//  A intensidade depende do ângulo entre a normal da superfície e a
-//  direção para a câmara: no centro (normal virada para nós) é ~0,
-//  na borda (normal perpendicular) é máxima. Isto imita a atmosfera
-//  vista de lado. Blending aditivo: a cor soma-se ao que está atrás.
-//  Está numa pasta "Resources" para ser incluído no build final.
-// =====================================================================
+// Brilho aditivo na borda de um planeta (efeito Fresnel) para simular a atmosfera.
+// Carregado via Shader.Find("SistemaPlanetario/Atmosfera"): deve constar em
+// Always Included Shaders (ou numa pasta Resources) para ser incluído no build final.
 Shader "SistemaPlanetario/Atmosfera"
 {
     Properties

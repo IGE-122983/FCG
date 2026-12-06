@@ -5,22 +5,8 @@ using UnityEngine.InputSystem;
 
 namespace SistemaPlanetario.Fase2
 {
-    // =====================================================================
-    //  LinhasOrbitaFase2.cs  —  linha da órbita de cada planeta e lua
-    //
-    //  Em cada passo desenha um círculo (LineRenderer fechado) por cada
-    //  corpo que orbita: planetesimais, proto-planetas, planetas e luas.
-    //
-    //  A órbita de um corpo é a rotação do seu pivot em torno do eixo y do
-    //  referencial (ver AnimadorOrbitalFase2), com o corpo à distância da
-    //  posição da tartaruga. Por isso o círculo é desenhado no espaço local
-    //  do referencial, rodando essa posição em torno de y. Como a linha é
-    //  filha do referencial, as órbitas das luas acompanham o planeta.
-    //
-    //  Tecla O: mostra / esconde as órbitas.
-    //  É adicionado automaticamente pelo SimulacaoFase2 (não é preciso mexer
-    //  na cena). As linhas são destruídas com o passo.
-    // =====================================================================
+    // Desenha um LineRenderer circular no referencial de cada planeta/lua para visualizar as órbitas
+    // (alternável com a tecla O). Adicionado automaticamente pelo SimulacaoFase2.
     public class LinhasOrbitaFase2 : MonoBehaviour
     {
         [Header("Órbitas")]
@@ -69,14 +55,14 @@ namespace SistemaPlanetario.Fase2
                 Transform referencial = corpo.pivotOrbita.parent;
                 if (referencial == null) continue;
 
-                // Posição do corpo no pivot = posição da tartaruga (raio da órbita no plano xz)
+                // Posição do corpo no pivot = posição da tartaruga (raio da órbita no plano XZ)
                 Vector3 offset = corpo.transform.localPosition;
                 float raio = new Vector2(offset.x, offset.z).magnitude;
-                if (raio < 0.01f) continue;   // corpo no centro do referencial: não orbita
+                if (raio < 0.01f) continue; // Corpo no centro do referencial: não orbita
 
                 bool lua = corpo.simbolo == "La";
                 CriarLinha(referencial, corpo.pivotOrbita.localPosition, offset,
-                           lua ? larguraLua : larguraPlaneta, lua ? corLua : corPlaneta);
+                    lua ? larguraLua : larguraPlaneta, lua ? corLua : corPlaneta);
             }
 
             AplicarVisibilidade();
